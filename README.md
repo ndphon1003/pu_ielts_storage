@@ -1,26 +1,27 @@
 # PU IELTS Storage
 
-Full-stack starter project with a FastAPI backend and an Angular frontend.
+Full-stack starter project with an ExpressJS + TypeScript backend and an Angular frontend.
 
 ## Architecture
 
 ```text
 .
-|-- backend/              # FastAPI API service
-|   |-- app/
+|-- backend/              # ExpressJS + TypeScript API service
+|   |-- src/
 |   |   |-- api/routes/   # HTTP route handlers
 |   |   |-- services/     # Business logic
 |   |   |-- repositories/ # Data access layer
 |   |   |-- core/         # Settings and shared config
-|   |   `-- main.py       # FastAPI application entry point
+|   |   |-- app.ts        # Express application setup
+|   |   `-- server.ts     # HTTP server entry point
 |   |-- .env.example      # Safe environment template
-|   `-- requirements.txt  # Python dependencies
-|-- frontend/             # Angular web application
-|   |-- src/app/          # Angular components, routes, and app code
-|   |-- src/environments/ # Angular build-time environment config
-|   |-- .env.example      # Safe local environment template
+|   |-- tsconfig.json     # TypeScript build configuration
 |   `-- package.json      # Node dependencies and scripts
-`-- setup-fullstack.ps1   # Project scaffold helper
+`-- frontend/             # Angular web application
+    |-- src/app/          # Angular components, routes, and app code
+    |-- src/environments/ # Angular build-time environment config
+    |-- .env.example      # Safe local environment template
+    `-- package.json      # Node dependencies and scripts
 ```
 
 The frontend runs in the browser at `http://localhost:4200` and calls the backend API at `http://localhost:8000/api/v1`.
@@ -51,7 +52,7 @@ Each app has two environment files:
 - `.env.example`: committed template that documents required variables.
 - `.env`: local machine values; ignored by Git and should not be pushed.
 
-Backend settings are loaded from `backend/.env` by `pydantic-settings`.
+Backend settings are loaded from `backend/.env` by `dotenv`. Process environment variables take precedence.
 
 Angular does not read `.env` directly in browser code. Frontend runtime constants live in `frontend/src/environments/environment.ts` for development and `environment.prod.ts` for production builds.
 
@@ -59,17 +60,24 @@ Angular does not read `.env` directly in browser code. Frontend runtime constant
 
 ```powershell
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+npm ci
+Copy-Item .env.example .env
+npm run db:init
+npm run dev
 ```
+
+Requires Node.js 22 or newer. Copy `.env.example` only on initial setup.
+Start MongoDB locally on port `27017` before running the backend. `npm run db:init`
+creates `pu_ielts_storage` with `users`, `common`, `exams`, and `attempts`, plus
+shared IELTS formats. Configure the connection and database name in `backend/.env`.
+Use `npm run typecheck` to check types, then `npm run build` and `npm start` to run the compiled backend.
 
 Backend URLs:
 
 - API root: `http://localhost:8000`
 - Health check: `http://localhost:8000/api/v1/health`
-- Swagger docs: `http://localhost:8000/docs`
+
+See [backend/README.md](backend/README.md) for configuration and project structure.
 
 ## Run Frontend
 

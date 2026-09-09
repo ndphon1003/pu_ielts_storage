@@ -1,1 +1,6 @@
-/* You can add global styles to this file, and also import other style files */
+@use './styles/base';
+@use './styles/dashboard';
+@use './styles/landing';
+@use './styles/workspace';
+@use './styles/editor';
+@use './styles/responsive';
