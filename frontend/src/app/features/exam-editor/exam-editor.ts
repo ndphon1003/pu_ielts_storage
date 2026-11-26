@@ -27,7 +27,15 @@ import { Icon } from '../../shared/ui/icon';
 import { SkillBadge } from '../../shared/ui/badges';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { AudioPlayer, FileUploader } from '../../shared/components/media-components';
-import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
+import {
+  enableSkill,
+  emptyExam,
+  firstQuestionNumber,
+  newGroup,
+  renumber,
+  syncTemplateQuestions,
+  templateDriven,
+} from './exam-factory';
 import { QuestionGroupRenderer } from '../../shared/components/question-group-renderer';
 
 @Component({
@@ -361,15 +369,25 @@ import { QuestionGroupRenderer } from '../../shared/components/question-group-re
                       }}</label>
                       <p class="small-text muted">
                         Place each answer number in brackets, for example [{{
-                          group.questions[0]?.numbers?.[0]
+                          firstNumber(group)
                         }}]. Each answer must appear once.
+                        @if (templateDriven(group)) {
+                          Questions are created automatically from consecutive answer numbers.
+                        }
                       </p>
                       <textarea
                         [id]="'template-' + group._id"
                         rows="5"
-                        [(ngModel)]="group.template"
-                        (ngModelChange)="dirty = true"
+                        [ngModel]="group.template"
+                        (ngModelChange)="setTemplate(group, $event)"
+                        (blur)="finishTemplate(group)"
                       ></textarea>
+                      @if (templateDriven(group)) {
+                        <p class="small-text muted">
+                          {{ group.questions.length }} answer slots created. Edit the template to add
+                          or remove empty slots; individual prompts and attachments are optional.
+                        </p>
+                      }
                     }
                     @if (group.layout === 'DIAGRAM') {
                       <p class="small-text muted">
@@ -524,9 +542,11 @@ import { QuestionGroupRenderer } from '../../shared/components/question-group-re
                         </details>
                       </div>
                     }
-                    <button class="btn btn-secondary btn-small" (click)="addQuestion(group)">
-                      <app-icon name="plus" />Add question
-                    </button>
+                    @if (!templateDriven(group)) {
+                      <button class="btn btn-secondary btn-small" (click)="addQuestion(group)">
+                        <app-icon name="plus" />Add question
+                      </button>
+                    }
                     <details class="preview-section">
                       <summary>Preview this question group</summary>
                       <app-question-group [group]="group" />
@@ -892,6 +912,31 @@ export class ExamEditor {
         .join('\n');
     }
     this.dirty = true;
+  }
+  templateDriven = templateDriven;
+  firstNumber(group: QuestionGroup) {
+    return firstQuestionNumber(this.exam, group);
+  }
+  setTemplate(group: QuestionGroup, value: string) {
+    group.template = value;
+    syncTemplateQuestions(this.exam, group);
+    this.refreshGroup(group);
+    this.dirty = true;
+  }
+  finishTemplate(group: QuestionGroup) {
+    const result = syncTemplateQuestions(this.exam, group, true);
+    if (result === 'protected')
+      this.feedback.notify(
+        'A removed answer has its own prompt or attachment. Remove that question explicitly or restore its answer number.',
+        true,
+      );
+    this.refreshGroup(group);
+  }
+  private refreshGroup(group: QuestionGroup) {
+    // The preview uses signal inputs; a new reference refreshes its computed rows and answers.
+    const groups = this.current()?.groups;
+    const index = groups?.findIndex((item) => item._id === group._id) ?? -1;
+    if (groups && index >= 0) groups[index] = { ...group };
   }
   syncPositions(group: QuestionGroup) {
     group.labelPositions = group.questions.map(

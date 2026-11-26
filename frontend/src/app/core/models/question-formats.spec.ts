@@ -1,6 +1,6 @@
 import { content, examSections, QuestionGroup } from './practice';
 import { effectiveQuestions, QUESTION_FORMATS, presetOptions } from './question-formats';
-import { emptyExam, enableSkill, renumber } from '../../features/exam-editor/exam-factory';
+import { emptyExam, enableSkill, renumber, syncTemplateQuestions } from '../../features/exam-editor/exam-factory';
 import { examValidationError } from './exam-validation';
 
 describe('IELTS question formats', () => {
@@ -65,6 +65,47 @@ describe('IELTS question formats', () => {
     renumber(exam);
     expect(group.template).toBe('The answer is [2].');
     expect(group.questions[0].numbers).toEqual([2]);
+  });
+
+  it('creates table questions from pasted gaps and preserves existing question identities', () => {
+    const exam = emptyExam();
+    enableSkill(exam, 'reading');
+    const [passage, next] = exam.reading!.passages;
+    const group = passage.questionGroups[0];
+    group.layout = 'TABLE';
+    group.formatCode = 'TABLE_COMPLETION';
+    const original = group.questions[0]._id;
+    group.template = 'Name | Date\nCelluloid | [1]\n[2] | [3]';
+    expect(syncTemplateQuestions(exam, group)).toBe('synced');
+    expect(group.questions.map((q) => q.numbers[0])).toEqual([1, 2, 3]);
+    expect(group.questions[0]._id).toBe(original);
+    expect(next.questionGroups[0].questions[0].numbers).toEqual([4]);
+    const ids = group.questions.map((q) => q._id);
+    expect(syncTemplateQuestions(exam, group)).toBe('synced');
+    expect(group.questions.map((q) => q._id)).toEqual(ids);
+    group.template = 'Name | [1] | [1]';
+    expect(syncTemplateQuestions(exam, group, true)).toBe('invalid');
+    expect(group.questions.map((q) => q._id)).toEqual(ids);
+    group.template = 'Name | [1] | [2]';
+    expect(syncTemplateQuestions(exam, group)).toBe('pending');
+    group.questions[2].content.text = 'Authored prompt';
+    expect(syncTemplateQuestions(exam, group, true)).toBe('protected');
+    group.questions[2].content.text = '';
+    expect(syncTemplateQuestions(exam, group, true)).toBe('synced');
+    expect(group.questions.map((q) => q._id)).toEqual(ids.slice(0, 2));
+    expect(next.questionGroups[0].questions[0].numbers).toEqual([3]);
+  });
+
+  it('uses global numbering within a skill for later groups', () => {
+    const exam = emptyExam();
+    enableSkill(exam, 'listening');
+    const group = exam.listening!.parts[1].questionGroups[0];
+    group.layout = 'INLINE';
+    group.formatCode = 'NOTE_COMPLETION';
+    group.template = 'Name [2], address [3]';
+    expect(syncTemplateQuestions(exam, group)).toBe('synced');
+    expect(group.questions.map((q) => q.numbers[0])).toEqual([2, 3]);
+    expect(exam.listening!.parts[2].questionGroups[0].questions[0].numbers).toEqual([4]);
   });
 
   it('validates all template slots before publishing and maps the Part 2 recording timer', () => {
