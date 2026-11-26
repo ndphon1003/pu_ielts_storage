@@ -2,6 +2,7 @@ import { Schema, model, type InferSchemaType } from 'mongoose';
 import { contentSchema, documentOptions, embeddedOptions, formatRef, optionsField, positiveInteger, stableId } from './shared.js';
 import { ExamFormatModel, QuestionFormatModel } from './common.model.js';
 import { getExamQuestions } from './validation/answer-mapping.js';
+import { assertQuestionLayout, writingTaskTypes } from './validation/question-layout.js';
 
 export const questionSchema = new Schema({
   _id: stableId(),
@@ -25,6 +26,14 @@ export const questionGroupSchema = new Schema({
   content: { type: contentSchema, default: () => ({}) },
   options: optionsField(),
   questions: { type: [questionSchema], default: [] },
+  layout: { type: String, enum: ['LIST', 'INLINE', 'TABLE', 'FLOW_CHART', 'DIAGRAM'], default: 'LIST' },
+  template: { type: String, default: '' },
+  wordLimit: positiveInteger(),
+  labelPositions: { type: [new Schema({
+    questionId: { type: String, required: true },
+    x: { type: Number, required: true, min: 0, max: 100 },
+    y: { type: Number, required: true, min: 0, max: 100 },
+  }, embeddedOptions)], default: [] },
 }, embeddedOptions);
 
 const listeningPartSchema = new Schema({
@@ -47,6 +56,12 @@ export const promptSchema = new Schema({
   content: { type: contentSchema, default: () => ({}) },
 }, embeddedOptions);
 
+const writingPromptSchema = new Schema({
+  _id: stableId(),
+  content: { type: contentSchema, default: () => ({}) },
+  taskType: { type: String, enum: [...writingTaskTypes.task1, ...writingTaskTypes.task2], default: 'OTHER' },
+}, embeddedOptions);
+
 const topicSchema = new Schema({
   title: { type: String, required: true },
   questions: { type: [promptSchema], default: [] },
@@ -61,10 +76,12 @@ const cueCardSchema = new Schema({
 export const examSchema = new Schema({
   title: { type: String, required: true, trim: true },
   description: { type: String, default: '' },
+  cover: { type: String, enum: ['mountains', 'forest', 'writing', 'speaking', 'listening'], default: 'mountains' },
   formatId: formatRef(),
   status: { type: String, enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'], default: 'DRAFT', required: true },
   listening: {
     type: new Schema({
+      mediaMode: { type: String, enum: ['SHARED', 'PER_PART'] },
       audioUrls: { type: [String], default: [] },
       parts: { type: [listeningPartSchema], default: [] },
     }, embeddedOptions),
@@ -76,8 +93,8 @@ export const examSchema = new Schema({
   },
   writing: {
     type: new Schema({
-      task1: { type: promptSchema, default: null },
-      task2: { type: promptSchema, default: null },
+      task1: { type: writingPromptSchema, default: null },
+      task2: { type: writingPromptSchema, default: null },
     }, embeddedOptions),
     default: null,
   },
@@ -118,6 +135,11 @@ examSchema.pre('validate', function () {
       }
     }
   }
+  if (this.listening) {
+    const mode = this.listening.mediaMode ?? (this.listening.audioUrls.length ? 'SHARED' : 'PER_PART');
+    if (mode === 'SHARED' && this.listening.audioUrls.length > 1) this.invalidate('listening.audioUrls', 'Shared Listening media accepts one file');
+    if (mode === 'PER_PART' && this.listening.parts.some(part => part.audioUrls.length > 1)) this.invalidate('listening.parts.audioUrls', 'Each Listening part accepts one media file');
+  }
   for (const question of [this.writing?.task1, this.writing?.task2]) {
     if (question) recordId(question._id);
   }
@@ -141,6 +163,13 @@ examSchema.pre('save', async function () {
     if (formats.length !== ids.length || formats.some(format => !format.config.allowedSkills.some(allowed => allowed.toLowerCase() === skill))) {
       throw new Error(`Every ${skill} group must reference a compatible QUESTION_FORMAT`);
     }
+    if (this.status === 'PUBLISHED') for (const section of sections ?? []) for (const group of section.questionGroups) {
+      assertQuestionLayout(group, formats.find(format => format._id.equals(group.formatId))?.config.answerType);
+    }
+  }
+  for (const task of ['task1', 'task2'] as const) {
+    const type = this.writing?.[task]?.taskType;
+    if (type && !(writingTaskTypes[task] as readonly string[]).includes(type)) throw new Error(`Invalid ${task} writing type`);
   }
   if (this.status === 'PUBLISHED' && getExamQuestions(this).length === 0) {
     throw new Error('A published exam requires at least one question or task');

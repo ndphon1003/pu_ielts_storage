@@ -1,225 +1,94 @@
-﻿# Backend
+# Backend
 
-Express 5 API written in TypeScript for the PU IELTS Storage project.
-
-## Structure
-
-```text
-backend/
-|-- src/
-|   |-- api/routes/health.ts              # HTTP route handler
-|   |-- services/health.service.ts        # Business logic
-|   |-- repositories/health.repository.ts # Data access
-|   |-- core/config.ts                   # Environment settings
-|   |-- core/database.ts                 # Mongoose connection
-|   |-- models/                          # users, common, exams, attempts
-|   |-- seeds/common.seed.ts             # Versioned IELTS formats
-|   |-- scripts/init-database.ts         # Collections, indexes, and seed command
-|   |-- app.ts                           # Express app, CORS, and routes
-|   `-- server.ts                        # HTTP server entry point
-|-- .env.example                         # Safe environment template
-|-- package.json                         # Dependencies and npm scripts
-|-- package-lock.json                    # Locked dependency versions
-`-- tsconfig.json                        # TypeScript build configuration
-```
-
-Requests follow `route -> service -> repository -> data source`. Keep HTTP input
-and output in routes, business rules in services, and data access in repositories.
-The app is exported separately from the server so importing it does not open a port.
-
-## Run Locally
-
-Requires Node.js 22 or newer, npm, and a running MongoDB server.
-
-```powershell
-cd backend
-npm ci
-Copy-Item .env.example .env
-npm run db:init
-npm run dev
-```
-
-Copy the environment template only on initial setup. `npm run dev` restarts the
-server when TypeScript source files change.
+Express, TypeScript and Mongoose API for a single environment-configured teacher and invitation-based learner sessions.
 
 ## Configuration
 
-Settings load from `backend/.env` using `dotenv`; existing process environment
-variables take precedence. All variables have defaults, so `.env` is optional.
+Copy .env.example to .env on first setup. Environment variables override values in the file.
 
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `APP_NAME` | API display name | `PU IELTS Storage API` |
-| `APP_ENV` | Environment returned by the root endpoint | `NODE_ENV`, or `development` |
-| `NODE_ENV` | Express runtime environment | `development` |
-| `HOST` | Listen address; use `0.0.0.0` for containers | `127.0.0.1` |
-| `PORT` | HTTP port (1-65535) | `8000` |
-| `API_V1_PREFIX` | Non-root path for versioned API routes | `/api/v1` |
-| `BACKEND_CORS_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:4200` |
-| `MONGODB_URI` | MongoDB server connection string | `mongodb://127.0.0.1:27017` |
-| `MONGODB_DB_NAME` | Application database name (overrides URI database) | `pu_ielts_storage` |
-
-Use explicit origins for CORS; credentials are enabled. The former Python `DEBUG`
-setting is no longer used.
-
-## MongoDB / Mongoose
-
-Mongoose is the MongoDB ODM used by this backend. The default connection targets
-the local MongoDB server on port 27017. A standalone server is sufficient; the
-models and initialization script do not require transactions or a replica set.
-
-You do not need to manually create a database in Compass. With MongoDB running,
-`npm run db:init` creates the configured database's four collections and indexes,
-then inserts IELTS Academic v2 and 20 question formats into `common`. Running it
-again preserves existing data and existing format versions. No user accounts,
-passwords, exams, or attempts are seeded.
-
-### Updating an existing database
-
-From `backend/`, run:
-
-```powershell
-npm run db:migrate
-```
-
-`db:migrate` and `db:init` run the same repeatable initialization script. An
-existing `IELTS_ACADEMIC` v1 document is preserved exactly, and v2 is inserted
-with its own `_id`. Existing exams keep their original `formatId`; the command
-prints the v2 `formatId` to use when creating new exams. Repeated runs do not
-create duplicate versions or overwrite existing config. On a fresh database,
-only the current v2 exam format is seeded.
-
-To look up the latest format in application code, include the discriminator and
-sort explicitly rather than relying on `findOne({ code })` insertion order:
-
-```typescript
-const format = await ExamFormatModel
-  .findOne({ code: 'IELTS_ACADEMIC' })
-  .sort({ version: -1 })
-  .orFail();
-```
-
-Academic v2 includes:
-
-| Skill | Format metadata |
+| Variable | Purpose |
 | --- | --- |
-| Listening | 4 parts, 10 questions per part, 40 total; `approximateTimeSeconds: 1800` |
-| Reading | 3 passages, 40 total questions; 3600-second time limit |
-| Writing | 2 tasks, 3600-second shared time limit; Task 1: 150 words / suggested 1200 seconds; Task 2: 250 words / suggested 2400 seconds |
-| Speaking | Suggested total 660–840 seconds; Part 1: 240–300; Part 2: 180–240; Part 3: 240–300 |
+| MONGODB_URI | MongoDB connection |
+| MONGODB_DB_NAME | Database name |
+| JWT_SECRET | At least 32 bytes; signs teacher credentials and derives guest session credentials |
+| TEACHER_USERNAME | The only teacher login name |
+| TEACHER_NAME | Display name |
+| TEACHER_PASSWORD_BASE64 | Base64-encoded teacher password |
+| TEACHER_PASSWORD | Alternative plain password; used when the base64 setting is empty |
+| UPLOAD_DIRECTORY | Persistent directory for exam media and recordings |
+| BACKEND_CORS_ORIGINS | Comma-separated allowed frontend origins |
+| HOST / PORT | API address |
 
-Speaking Part 2 still includes 60 seconds of preparation and a 120-second limit
-for the long turn. Its suggested total includes preparation, the long turn, and
-follow-up questions. Suggested Speaking ranges and approximate Listening timing
-are descriptive; they are not automatic timers or submission deadlines. No extra
-paper/computer transfer/checking time is assumed. Recording playback rules remain
-a future per-exam practice setting.
+Startup requires configured teacher credentials and a sufficiently long JWT secret. Password verification uses scrypt in memory. No account document, registration endpoint or password-reset database script is used. Change the environment credentials and restart to change the teacher login. Existing teacher JWTs become invalid after a credential change. Changing JWT_SECRET also invalidates learner credentials.
 
-Timing references: [IELTS Listening](https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening)
-and [IELTS Speaking](https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-speaking).
+## Start and build
 
-The schema requires the added fields for Academic v2 while continuing to read and
-validate v1 documents without injecting new defaults into their historic config.
+    npm ci
+    npm run db:init
+    npm run dev
 
-The HTTP server waits for MongoDB to connect before listening and disconnects on
-shutdown. Startup does not seed data or build indexes; run `db:init` on initial
-setup. Importing a model alone does not connect or create collections.
+    npm run typecheck
+    npm run build
+    npm start
 
-| Collection | Model exports | Purpose |
+Initialization is also performed at startup. It inserts missing formats and performs the idempotent legacy session migration.
+
+## Collections
+
+- common: immutable, versioned exam and question formats.
+- exams: Reading, Listening, Writing and Speaking content.
+- attempts: one invitation/session per exported link. Holds learner details, token hashes, state, answer maps, timestamps and grading.
+
+There is no UserModel or runtime users collection dependency. The migration reads a pre-existing users collection only to snapshot legacy learner names/emails into attempts. It removes studentId references and related indexes, preserves answers and feedback, and leaves the legacy users collection itself unchanged. A fresh installation creates three collections.
+
+## API
+
+All paths below use /api/v1. Authentication is a Bearer credential.
+
+| Method and path | Access | Behavior |
 | --- | --- | --- |
-| `users` | `UserModel` | TEACHER/STUDENT accounts; unique normalized email, at most one teacher |
-| `common` | `CommonModel`, `ExamFormatModel`, `QuestionFormatModel` | Two typed format variants stored in one collection |
-| `exams` | `ExamModel` | Four skill objects with embedded parts, passages, tasks, prompts, and question IDs |
-| `attempts` | `AttemptModel` | Exam/student references, answer maps, and manual grading |
+| POST /auth/login | Public | { login, password }; returns the configured teacher identity and an 8-hour JWT |
+| GET /auth/me | Teacher | Returns the configured identity |
+| GET /exams | Teacher | Lists exams |
+| GET /exams/:id | Teacher or owning guest session | Gets one exam |
+| POST /exams | Teacher | Creates an exam |
+| PUT /exams/:id | Teacher | Updates metadata or draft content |
+| DELETE /exams/:id | Teacher | Rejects deletion if sessions exist |
+| POST /exams/:id/invitations | Teacher | Published exam only; creates an INVITED attempt and returns its raw token once |
+| GET /invitations/:token | Public | Minimal exam title/description/skills and invitation availability; no learner data or answers |
+| POST /invitations/:token/start | Public invitation | Claims the invitation with learner details and a random browser clientKey |
+| GET /attempts | Teacher | Lists all invitations and learner sessions |
+| GET /attempts/:id | Teacher or owning guest | Returns session data; unreleased grading is hidden from guests |
+| PUT /attempts/:id/progress | Owning guest | Saves answers and elapsedSeconds while IN_PROGRESS |
+| POST /attempts/:id/submit | Owning guest | Saves final answers and submits the session |
+| PUT /attempts/:id/grading | Teacher | Saves grading and optionally publishes it |
+| POST /attempts/:id/revoke | Teacher | Revokes invitation/session access; retains all data |
+| POST /media | Teacher or active guest | Teacher uploads exam media; a guest may upload audio only while IN_PROGRESS |
 
-Model exports are available from `src/models/index.ts`. TypeScript types are
-inferred from the schemas. The format models use Mongoose discriminators with
-`type: EXAM_FORMAT` or `type: QUESTION_FORMAT`; neither creates another collection.
+The old registration, student-management, editable-profile and POST /attempts account-based endpoints are removed.
 
-`common` contains shared timing, task requirements, answer types, and fixed
-options. Each exam references its exam format; each Listening/Reading question
-group references a question format. Content-specific options belong to the
-question or group. Resolution order is question options, group options, then
-format options. Writing tasks accept text and Speaking prompts accept audio.
+Start request example:
 
-The four exam skill objects default to `null`, allowing exercises for individual
-skills. A published exercise must contain at least one question/task. Format
-counts describe a full IELTS test; the models also allow smaller practice sets.
-Question `numbers` hold printed numbers, including multi-answer items such as
-`[11, 12]`. Question IDs are generated UUID strings and remain stable when loaded
-or reordered. Cue-card bullet points are guidance, not independent questions.
+    {
+      "clientKey": "<32 random bytes encoded as unpadded base64url>",
+      "learner": {
+        "fullName": "Learner name",
+        "email": "learner@example.test",
+        "phone": "",
+        "className": ""
+      }
+    }
 
-Answers are Mongoose maps keyed by those question/task IDs. Use `.set()` to track
-changes; JSON output converts maps to ordinary objects:
+Full name and a valid email are required before claiming. Optional fields are phone and className. The learner snapshot cannot be edited after starting. A browser retries a lost start response with the same clientKey; that returns the same session and credential. Concurrent claims by different client keys allow only one winner. No uniqueness constraint combines an exam and learner email, so separate invitations support repeated attempts by the same learner.
 
-```typescript
-import { AttemptModel } from './models/index.js';
+Raw invitation/session credentials are never included in session lists or stored as plaintext in MongoDB. The invitation token alone stops granting session access after it is claimed. Guest credentials are limited to one session and its exam; they cannot list exams, list sessions, authenticate as a teacher, publish grading or access another session.
 
-// examId, studentId, and questionId are IDs validated by your service layer.
-const attempt = await AttemptModel.create({ examId, studentId });
-attempt.answers!.reading.set(questionId, { text: 'library' });
-await attempt.save();
-
-attempt.status = 'SUBMITTED';
-attempt.submittedAt = new Date();
-await attempt.save();
-```
-
-Use `Model.create()` or load a document and call `.save()` for application writes.
-Save hooks check referenced formats/users/exams, answer IDs, skill/answer types,
-option IDs, and grading references. They also lock published exam content and
-submitted answers. `updateOne`, `findOneAndUpdate`, `insertMany`, `bulkWrite`, and
-direct MongoDB writes bypass these save hooks and must not be used for these
-application workflows. Optimistic concurrency detects conflicting document saves.
-
-Format configs are immutable after creation; create a new document with an
-incremented version to change one. Duplicate a published exam into a new document
-to edit its content. Each retry creates a new attempt with the same exam/student
-references. No assignment collection is needed.
-
-`grading` stores manual question feedback, skill scores, grader, and release time.
-The future API must enforce TEACHER/STUDENT authorization and omit grading from
-student responses until `releasedAt` is set. These models do not implement login,
-password hashing, upload endpoints, automatic marking, or access control.
-Supply an already hashed password to `passwordHash`; it is excluded from normal
-queries and JSON serialization. Files remain outside MongoDB; the models store
-their paths/URLs. Prefer permanent storage keys/paths over expiring signed URLs.
+Session state is INVITED → IN_PROGRESS → SUBMITTED → GRADED. revokedAt is independent of state. Submissions cannot be edited. Teacher grading remains private until explicitly published. Started sessions can finish after an exam is archived; unused invitation links require a published exam.
 
 ## Tests
 
-```powershell
-npm run typecheck
-npm test
-```
+    npm test
 
-The default tests validate schemas and answer mapping without MongoDB. To also
-run persistence/index tests against your MongoDB server:
+Set RUN_DB_TESTS=1 to enable temporary MongoDB tests. Tests cover teacher environment login, credential rotation, invitation claim races, identity validation, same-email separate sessions, ownership, guest media restrictions, save/submit, grading privacy/release, revocation and migration of historical data. Format contract tests cover every Reading/Listening format and legacy payload compatibility.
 
-```powershell
-$env:RUN_DB_TESTS = '1'
-npm test
-Remove-Item Env:RUN_DB_TESTS
-```
-
-The database test uses a random `pu_ielts_storage_test_*` database and removes only
-that database afterward. It does not write to the application database.
-
-## Check and Build
-
-```powershell
-npm run typecheck
-npm run build
-npm start
-```
-
-The build emits JavaScript into `dist/`; `npm start` runs `dist/server.js`.
-Set `NODE_ENV=production` and `APP_ENV=production` in the deployment environment.
-
-## Endpoints
-
-- `GET /`: returns the API status message and environment.
-- `GET /api/v1/health`: returns `{ "status": "ok" }`.
-
-The default base URL remains `http://localhost:8000`, matching the Angular
-development configuration. Express does not generate FastAPI's `/docs` or
-`/openapi.json` endpoints; this starter does not include Swagger documentation.
+See ../docs/question-formats.md for format and authoring details.

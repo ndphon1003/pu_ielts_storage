@@ -25,5 +25,7 @@ export class StatusBadge {
     IN_PROGRESS: 'In progress',
     SUBMITTED: 'Awaiting review',
     GRADED: 'Graded',
+    INVITED: 'Not started',
+    REVOKED: 'Revoked',
   };
 }

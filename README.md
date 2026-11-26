@@ -1,90 +1,67 @@
 # PU IELTS Storage
 
-Full-stack starter project with an ExpressJS + TypeScript backend and an Angular frontend.
+An IELTS Academic practice application for one teacher. The teacher signs in with credentials configured on the backend, uploads exams, and exports a private link for each learner session. Learners do not create accounts or sign in.
 
-## Architecture
+## Flow
 
-```text
-.
-|-- backend/              # ExpressJS + TypeScript API service
-|   |-- src/
-|   |   |-- api/routes/   # HTTP route handlers
-|   |   |-- services/     # Business logic
-|   |   |-- repositories/ # Data access layer
-|   |   |-- core/         # Settings and shared config
-|   |   |-- app.ts        # Express application setup
-|   |   `-- server.ts     # HTTP server entry point
-|   |-- .env.example      # Safe environment template
-|   |-- tsconfig.json     # TypeScript build configuration
-|   `-- package.json      # Node dependencies and scripts
-`-- frontend/             # Angular web application
-    |-- src/app/          # Angular components, routes, and app code
-    |-- src/environments/ # Angular build-time environment config
-    |-- .env.example      # Safe local environment template
-    `-- package.json      # Node dependencies and scripts
-```
+1. The teacher creates an exam and publishes it.
+2. **Export link** creates a new invitation and a separate session record. Share that link with one learner.
+3. The learner enters a full name and email, with optional phone and class, before starting.
+4. Answers, recordings, elapsed time and submission are saved under that session. Reloading or reopening the original link in the same browser resumes it.
+5. The teacher reviews the session, saves private grading and publishes feedback. The learner views the result in the same browser.
+6. Export another link for another attempt, including attempts by the same email. Access can be revoked without removing saved work.
 
-The frontend runs in the browser at `http://localhost:4200` and calls the backend API at `http://localhost:8000/api/v1`.
+Only the teacher has an authenticated account. Teacher credentials are not stored in MongoDB.
 
-## Backend Flow
+## Run locally
 
-The backend uses a simple layered architecture:
+Requires Node.js 22+ and MongoDB.
 
-```text
-HTTP request
--> route
--> service
--> repository
--> data source
-```
+Configure the ignored backend/.env from backend/.env.example. Set MONGODB_URI, MONGODB_DB_NAME, JWT_SECRET (at least 32 bytes), TEACHER_USERNAME, TEACHER_NAME and either TEACHER_PASSWORD_BASE64 or TEACHER_PASSWORD. Base64 is an encoding, not encryption. Keep environment files private.
 
-- `routes`: receive HTTP requests, validate request/response shape, and call services.
-- `services`: hold business rules and coordinate work.
-- `repositories`: read/write data from a database, files, or external APIs.
-- `core`: holds shared settings such as environment variables and CORS config.
+Backend:
 
-This is intentionally small now, but it gives you clear places to add database models, authentication, and feature modules later.
+    cd backend
+    npm ci
+    npm run db:init
+    npm run dev
 
-## Environment Files
+Frontend, in another terminal:
 
-Each app has two environment files:
+    cd frontend
+    npm ci
+    npm start
 
-- `.env.example`: committed template that documents required variables.
-- `.env`: local machine values; ignored by Git and should not be pushed.
+Frontend: http://localhost:4200. Backend: http://localhost:8000/api/v1.
+Open /login for the teacher console. Learners receive /join/:token links.
 
-Backend settings are loaded from `backend/.env` by `dotenv`. Process environment variables take precedence.
+## Data and upgrades
 
-Angular does not read `.env` directly in browser code. Frontend runtime constants live in `frontend/src/environments/environment.ts` for development and `environment.prod.ts` for production builds.
+The active collections are:
 
-## Run Backend
+| Collection | Purpose |
+| --- | --- |
+| common | Versioned IELTS exam and question formats |
+| exams | Exam content and publication state |
+| attempts | Invitations, learner identity snapshots, answers, recordings and grading per session |
 
-```powershell
-cd backend
-npm ci
-Copy-Item .env.example .env
-npm run db:init
-npm run dev
-```
+Database initialization also runs on backend startup. It copies legacy learner details into their attempts and removes obsolete student-based indexes and references. Existing answers, grades and exam IDs are preserved. The previous users collection is left untouched as a legacy archive; the application neither authenticates against it nor creates new users. New databases have only the three collections above.
 
-Requires Node.js 22 or newer. Copy `.env.example` only on initial setup.
-Start MongoDB locally on port `27017` before running the backend. `npm run db:init`
-creates `pu_ielts_storage` with `users`, `common`, `exams`, and `attempts`, plus
-shared IELTS formats. Configure the connection and database name in `backend/.env`.
-Use `npm run typecheck` to check types, then `npm run build` and `npm start` to run the compiled backend.
+The session link is single-use for claiming a session. After the claim, the browser receives a separate session credential. Someone opening an already-claimed invitation in another browser cannot read the learner's answers. Clearing browser storage removes the ability to resume that session; the teacher can still review saved work and export a new invitation. Unpublishing an exam blocks unused invitations while keeping started sessions available. Revoking a session blocks both its invitation and its learner credential.
 
-Backend URLs:
+Exam images, Listening media and Speaking recordings are stored in backend/uploads. Keep it on durable storage.
 
-- API root: `http://localhost:8000`
-- Health check: `http://localhost:8000/api/v1/health`
+## Validation
 
-See [backend/README.md](backend/README.md) for configuration and project structure.
+    cd backend
+    npm run typecheck
+    npm test
 
-## Run Frontend
+To run MongoDB integration tests, set RUN_DB_TESTS=1 before npm test. Each test creates and removes only its randomly named test database.
 
-```powershell
-cd frontend
-npm install
-npm start
-```
+    cd frontend
+    npm run build
+    npm run test:unit
+    npm run test:e2e
 
-Frontend URL: `http://localhost:4200`
+See backend/README.md for the API and frontend/README.md for routes. See [IELTS question formats](docs/question-formats.md) for the 27 Reading/Listening formats, structured layouts, Writing categories and Speaking timing.

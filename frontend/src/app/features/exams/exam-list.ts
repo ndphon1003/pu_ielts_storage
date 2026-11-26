@@ -1,56 +1,47 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { PracticeService } from '../../core/services/practice.service';
-import { AuthService } from '../../core/services/auth.service';
 import { FeedbackService } from '../../core/services/feedback.service';
-import { Exam, SKILLS, examSkills } from '../../core/models/practice';
+import { Exam, examSkills } from '../../core/models/practice';
 import { Icon } from '../../shared/ui/icon';
 import { StatusBadge } from '../../shared/ui/badges';
-import { ExamCard } from '../../shared/components/exam-card';
 import { EmptyState } from '../../shared/ui/empty-state';
 
 @Component({
   selector: 'app-exam-list',
-  imports: [
-    FormsModule,
-    RouterLink,
-    DatePipe,
-    TitleCasePipe,
-    Icon,
-    StatusBadge,
-    ExamCard,
-    EmptyState,
-  ],
-  template: ` <div class="page-heading">
+  imports: [FormsModule, RouterLink, DatePipe, TitleCasePipe, Icon, StatusBadge, EmptyState],
+  template: `<div class="page-heading">
       <div>
-        <span class="eyebrow">{{
-          teacher ? 'THOUGHTFULLY CREATED, PERSONALLY GUIDED' : 'MAKE A LITTLE ROOM FOR PROGRESS'
-        }}</span>
+        <span class="eyebrow">YOUR EXAM LIBRARY</span>
         <h1>Practice exams<span class="title-dot">.</span></h1>
-        <p>
-          {{
-            teacher
-              ? 'Create, organise, and share practice with your students.'
-              : 'Choose your next challenge. Your teacher will guide you from there.'
-          }}
-        </p>
+        <p>Create an exam, then export a private link for each learner session.</p>
       </div>
-      @if (teacher) {
-        <a class="btn btn-primary" routerLink="/teacher/exams/new"
-          ><app-icon name="plus" />Create exam</a
-        >
-      }
+      <a class="btn btn-primary" routerLink="/teacher/exams/new"
+        ><app-icon name="plus" />Create exam</a
+      >
     </div>
+    @if (share(); as link) {
+      <section class="card share-link-panel" aria-label="Exported exam link">
+        <h2>{{ link.title }}</h2>
+        <p>
+          One link starts one learner session. Send this link to the learner. Export another link
+          for another session.
+        </p>
+        <label class="field-label" for="examLink">Exam link</label
+        ><input id="examLink" readonly [value]="link.url" (focus)="$any($event.target).select()" />
+        <div class="table-actions">
+          <button class="btn btn-primary" (click)="copyLink()">Copy link</button
+          ><button class="btn btn-secondary" (click)="share.set(null)">Close</button>
+        </div>
+      </section>
+    }
     <div class="filter-toolbar">
       <div class="tabs">
-        @for (tab of teacher ? statuses : skillTabs; track tab.value) {
+        @for (tab of statuses; track tab.value) {
           <button [class.active]="filter() === tab.value" (click)="filter.set(tab.value)">
             {{ tab.label }}
-            @if (tab.value === 'ALL') {
-              <span>{{ available().length }}</span>
-            }
           </button>
         }
       </div>
@@ -64,118 +55,89 @@ import { EmptyState } from '../../shared/ui/empty-state';
       </div>
     </div>
     @if (filtered().length) {
-      @if (teacher) {
-        <div class="card table-wrap">
-          <table class="exam-table">
-            <thead>
+      <div class="card table-wrap">
+        <table class="exam-table">
+          <thead>
+            <tr>
+              <th>Exam title</th>
+              <th>Skills</th>
+              <th>Status</th>
+              <th>Sessions</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (exam of filtered(); track exam._id) {
               <tr>
-                <th>Exam title</th>
-                <th>Skills</th>
-                <th>Status</th>
-                <th>Students</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <td>
+                  <strong>{{ exam.title }}</strong>
+                </td>
+                <td>
+                  <div class="skill-list">
+                    @for (skill of skills(exam); track skill) {
+                      <span class="compact-skill" [attr.title]="skill | titlecase"
+                        ><app-icon [name]="skill"
+                      /></span>
+                    }
+                  </div>
+                </td>
+                <td><app-status-badge [status]="exam.status" /></td>
+                <td>{{ count(exam._id) }}</td>
+                <td class="muted nowrap">{{ exam.createdAt | date: 'MMM d, yyyy' }}</td>
+                <td>
+                  <div class="table-actions">
+                    <button
+                      class="btn btn-primary btn-small"
+                      [disabled]="exam.status !== 'PUBLISHED' || exporting() === exam._id"
+                      (click)="exportLink(exam)"
+                    >
+                      Export link</button
+                    ><a
+                      class="icon-button"
+                      [routerLink]="['/teacher/exams', exam._id, 'preview']"
+                      aria-label="Preview exam"
+                      ><app-icon name="eye" /></a
+                    ><a
+                      class="icon-button"
+                      [routerLink]="['/teacher/exams', exam._id, 'edit']"
+                      [attr.aria-label]="
+                        exam.status === 'DRAFT' ? 'Edit exam' : 'Copy and edit exam'
+                      "
+                      ><app-icon name="writing" /></a
+                    ><button
+                      class="icon-button"
+                      (click)="togglePublish(exam)"
+                      [attr.aria-label]="
+                        exam.status === 'PUBLISHED' ? 'Unpublish exam' : 'Publish exam'
+                      "
+                    >
+                      <app-icon name="globe" /></button
+                    ><button
+                      class="icon-button danger-icon"
+                      (click)="remove(exam)"
+                      aria-label="Delete exam"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              @for (exam of filtered(); track exam._id) {
-                <tr>
-                  <td>
-                    <div class="table-exam-title">
-                      <img [src]="'/images/' + exam.cover + '.svg'" alt="" />
-                      <div>
-                        <strong>{{ exam.title }}</strong
-                        ><small>{{ count(exam._id) }} attempts</small>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="skill-list">
-                      @for (skill of skills(exam); track skill) {
-                        <span class="compact-skill" [attr.title]="skill | titlecase"
-                          ><app-icon [name]="skill"
-                        /></span>
-                      }
-                    </div>
-                  </td>
-                  <td><app-status-badge [status]="exam.status" /></td>
-                  <td>{{ studentCount(exam._id) }}</td>
-                  <td class="muted nowrap">{{ exam.createdAt | date: 'MMM d, yyyy' }}</td>
-                  <td>
-                    <div class="table-actions">
-                      <a
-                        class="icon-button"
-                        [routerLink]="['/teacher/exams', exam._id, 'preview']"
-                        aria-label="Preview exam"
-                        title="Preview"
-                        ><app-icon name="eye" /></a
-                      ><a
-                        class="icon-button"
-                        [routerLink]="['/teacher/exams', exam._id, 'edit']"
-                        [attr.aria-label]="
-                          exam.status === 'DRAFT' ? 'Edit exam' : 'Copy and edit exam'
-                        "
-                        title="Edit or copy"
-                        ><app-icon name="writing" /></a
-                      ><button
-                        class="icon-button"
-                        (click)="togglePublish(exam)"
-                        [attr.aria-label]="
-                          exam.status === 'PUBLISHED' ? 'Unpublish exam' : 'Publish exam'
-                        "
-                        [title]="exam.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'"
-                      >
-                        <app-icon [name]="exam.status === 'PUBLISHED' ? 'lock' : 'globe'" /></button
-                      ><button
-                        class="icon-button danger-icon"
-                        aria-label="Delete exam"
-                        title="Delete"
-                        (click)="remove(exam)"
-                      >
-                        <app-icon name="trash" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          <div class="table-footer">
-            Showing {{ filtered().length }} of {{ available().length }} exams<span
-              >Made for your classroom</span
-            >
-          </div>
-        </div>
-      } @else {
-        <div class="exam-grid">
-          @for (exam of filtered(); track exam._id) {
-            <app-exam-card [exam]="exam" [action]="action(exam)" (selected)="open(exam)" />
-          }
-        </div>
-      }
-    } @else {
-      <app-empty-state
-        title="No exams found"
-        message="Try another search or choose a different filter."
-      />
-    }
-    @if (!teacher) {
-      <div class="gentle-note">
-        <app-icon name="help" />
-        <p>
-          Take your time. Your progress is saved as you go, and your teacher reviews every
-          submission personally.
-        </p>
+            }
+          </tbody>
+        </table>
       </div>
+    } @else {
+      <app-empty-state title="No exams found" message="Create an exam or try another filter." />
     }`,
 })
 export class ExamList {
   data = inject(PracticeService);
-  auth = inject(AuthService);
-  private router = inject(Router);
   private feedback = inject(FeedbackService);
   filter = signal('ALL');
   search = signal('');
+  exporting = signal<string | null>(null);
+  share = signal<{ title: string; url: string } | null>(null);
   skills = examSkills;
   statuses = [
     { value: 'ALL', label: 'All exams' },
@@ -183,66 +145,37 @@ export class ExamList {
     { value: 'DRAFT', label: 'Drafts' },
     { value: 'ARCHIVED', label: 'Unpublished' },
   ];
-  skillTabs = [
-    { value: 'ALL', label: 'All skills' },
-    ...SKILLS.map((skill) => ({ value: skill, label: skill[0].toUpperCase() + skill.slice(1) })),
-  ];
-  get teacher() {
-    return this.auth.user()?.role === 'TEACHER';
-  }
-  available = computed(() =>
-    this.data.exams().filter((exam) => this.teacher || exam.status === 'PUBLISHED'),
-  );
   filtered = computed(() =>
-    this.available().filter(
-      (exam) =>
-        exam.title.toLowerCase().includes(this.search().toLowerCase()) &&
-        (this.filter() === 'ALL' ||
-          (this.teacher
-            ? exam.status === this.filter()
-            : this.skills(exam).includes(this.filter() as (typeof SKILLS)[number]))),
-    ),
+    this.data
+      .exams()
+      .filter(
+        (e) =>
+          e.title.toLowerCase().includes(this.search().toLowerCase()) &&
+          (this.filter() === 'ALL' || e.status === this.filter()),
+      ),
   );
   count(id: string) {
-    return this.data.attempts().filter((attempt) => attempt.examId === id).length;
+    return this.data.attempts().filter((a) => a.examId === id).length;
   }
-  studentCount(id: string) {
-    return new Set(
-      this.data
-        .attempts()
-        .filter((attempt) => attempt.examId === id)
-        .map((attempt) => attempt.studentId),
-    ).size;
-  }
-  latest(exam: Exam) {
-    return this.data
-      .attempts()
-      .filter(
-        (attempt) => attempt.examId === exam._id && attempt.studentId === this.auth.user()?._id,
-      )
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
-  }
-  action(exam: Exam) {
-    const latest = this.latest(exam);
-    return latest?.status === 'IN_PROGRESS'
-      ? 'Continue'
-      : latest?.grading.releasedAt
-        ? 'View result'
-        : latest?.status === 'SUBMITTED'
-          ? 'View submission'
-          : 'Start practice';
-  }
-  async open(exam: Exam) {
-    const latest = this.latest(exam);
-    if (latest && latest.status !== 'IN_PROGRESS') {
-      await this.router.navigate(['/student/results', latest._id]);
-      return;
-    }
+  async exportLink(exam: Exam) {
+    this.exporting.set(exam._id);
     try {
-      const attempt = await this.data.startAttempt(exam._id, this.auth.user()!._id);
-      await this.router.navigate(['/student/attempt', attempt._id]);
+      const { token } = await this.data.createInvitation(exam._id);
+      this.share.set({ title: exam.title, url: location.origin + '/join/' + token });
+      await this.copyLink();
     } catch (error) {
       this.feedback.notify((error as Error).message, true);
+    } finally {
+      this.exporting.set(null);
+    }
+  }
+  async copyLink() {
+    if (!this.share()) return;
+    try {
+      await navigator.clipboard.writeText(this.share()!.url);
+      this.feedback.notify('Exam link copied.');
+    } catch {
+      this.feedback.notify('Select the exam link above and copy it to share.');
     }
   }
   async togglePublish(exam: Exam) {
@@ -251,8 +184,8 @@ export class ExamList {
       !(await this.feedback.confirm(
         unpublish ? 'Unpublish this exam?' : 'Publish this exam?',
         unpublish
-          ? 'It will be hidden from the exam list. Existing student work will remain available.'
-          : 'This exam will become available to every student in your classroom.',
+          ? 'Unused invitation links will stop working. Started sessions and answers are preserved.'
+          : 'You can export a private learner link after publishing.',
         unpublish ? 'Unpublish' : 'Publish exam',
       ))
     )
@@ -260,9 +193,7 @@ export class ExamList {
     try {
       await this.data.saveExam({ ...exam, status: unpublish ? 'ARCHIVED' : 'PUBLISHED' });
       this.feedback.notify(
-        unpublish
-          ? 'Exam unpublished. Student history is preserved.'
-          : 'Your exam is now available to students.',
+        unpublish ? 'Exam unpublished.' : 'Exam published. You can now export a link.',
       );
     } catch (error) {
       this.feedback.notify((error as Error).message, true);
@@ -272,7 +203,7 @@ export class ExamList {
     if (
       !(await this.feedback.confirm(
         'Delete this exam?',
-        `“${exam.title}” will be permanently removed.`,
+        exam.title + ' will be removed.',
         'Delete exam',
         true,
       ))

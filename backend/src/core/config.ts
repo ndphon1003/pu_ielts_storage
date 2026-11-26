@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import dotenv from 'dotenv';
 
 // Resolve from this module so both src/ and dist/ load backend/.env.
@@ -22,7 +23,17 @@ export const settings = {
   apiV1Prefix,
   mongodbUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017',
   mongodbDbName: process.env.MONGODB_DB_NAME ?? 'pu_ielts_storage',
-  corsOrigins: (process.env.BACKEND_CORS_ORIGINS ?? 'http://localhost:4200')
+  jwtSecret: process.env.JWT_SECRET ?? '',
+  teacherUsername: process.env.TEACHER_USERNAME ?? 'phuonguyenhcmue',
+  teacherName: process.env.TEACHER_NAME ?? 'Teacher',
+  teacherPassword: process.env.TEACHER_PASSWORD_BASE64
+    ? Buffer.from(process.env.TEACHER_PASSWORD_BASE64, 'base64').toString('utf8')
+    : process.env.TEACHER_PASSWORD ?? '',
+  uploadDirectory: resolve(
+    fileURLToPath(new URL('../..', import.meta.url)),
+    process.env.UPLOAD_DIRECTORY ?? 'uploads',
+  ),
+  corsOrigins: (process.env.BACKEND_CORS_ORIGINS ?? 'http://localhost:4200,http://127.0.0.1:4200')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),

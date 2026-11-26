@@ -14,10 +14,7 @@ import { Icon } from '../ui/icon';
       (drop)="drop($event)"
       ><app-icon name="upload" /><span
         ><strong>{{ busy() ? 'Saving file…' : label() }}</strong
-        ><small
-          >{{ accept().includes('image') ? 'PNG, JPG, WebP' : 'MP3, WAV, M4A, WebM' }} · up to 25
-          MB</small
-        ></span
+        ><small>{{ hint() }}</small></span
       ><input type="file" [accept]="accept()" [disabled]="busy()" (change)="choose($event)"
     /></label>
     @if (error()) {
@@ -41,11 +38,13 @@ export class FileUploader {
     if (event.dataTransfer?.files[0]) void this.save(event.dataTransfer.files[0]);
   }
   async save(file: File) {
-    const kind = this.accept().includes('image') ? 'image/' : 'audio/';
-    if (
-      !file.type.startsWith(kind) ||
-      (kind === 'image/' && !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
-    ) {
+    const accepted = this.accept()
+      .split(',')
+      .map((item) => item.trim());
+    const supported = accepted.some((type) =>
+      type.endsWith('/*') ? file.type.startsWith(type.slice(0, -1)) : file.type === type,
+    );
+    if (!supported) {
       this.error.set('Please choose a supported file type.');
       return;
     }
@@ -59,41 +58,81 @@ export class FileUploader {
       this.busy.set(false);
     }
   }
+  hint() {
+    const accept = this.accept();
+    if (accept.includes('video')) return 'MP3, WAV, M4A, MP4, WebM, MOV · video up to 500 MB';
+    if (accept.includes('image')) return 'PNG, JPG, WebP · up to 25 MB';
+    return 'MP3, WAV, M4A, WebM · up to 25 MB';
+  }
 }
 @Component({
   selector: 'app-audio-player',
   imports: [MediaUrlPipe, AsyncPipe, Icon],
   template: `@if (src()) {
-      <div class="audio-player">
+      <div class="audio-player" [class.media-video]="isVideo()">
         <span class="audio-player-icon"><app-icon name="listening" /></span>
         <div>
-          <small>{{ label() }}</small
-          ><audio controls preload="metadata" [src]="src() | mediaUrl | async">
-            Your browser does not support audio playback.
-          </audio>
+          <small>{{ label() }}</small>
+          @if (isVideo()) {
+            <video controls preload="metadata" [src]="src() | mediaUrl | async">
+              Your browser does not support video playback.
+            </video>
+          } @else {
+            <audio controls preload="metadata" [src]="src() | mediaUrl | async">
+              Your browser does not support audio playback.
+            </audio>
+          }
         </div>
       </div>
     } @else {
       <div class="audio-placeholder">
-        <app-icon name="listening" /><span>No audio attached to this section yet.</span>
+        <app-icon name="listening" /><span>No audio or video attached to this section yet.</span>
       </div>
     }`,
 })
 export class AudioPlayer {
   src = input('');
   label = input('Listening recording');
+  isVideo() {
+    return /\.(mp4|video\.webm|mov|ogv)(?:[?#]|$)/i.test(this.src());
+  }
 }
 @Component({
   selector: 'app-audio-recorder',
   imports: [Icon, FileUploader, AudioPlayer],
-  template: ` <div class="recorder" [class.recording]="recording()">
+  template: ` @if (preparationSeconds()) {
+      <div class="speaking-preparation" aria-live="polite">
+        <p>
+          {{
+            preparing()
+              ? 'Preparation: ' + preparationRemaining() + ' seconds remaining'
+              : prepared()
+                ? 'Preparation complete. You can record your answer.'
+                : 'Prepare for ' +
+                  preparationSeconds() +
+                  ' seconds, then speak for up to ' +
+                  limitSeconds() +
+                  ' seconds.'
+          }}
+        </p>
+        <button
+          type="button"
+          class="btn btn-secondary btn-small"
+          [disabled]="preparing() || recording() || busy()"
+          (click)="prepare()"
+        >
+          Start preparation
+        </button>
+      </div>
+    }
+    <div class="recorder" [class.recording]="recording()">
       <span class="record-icon"><app-icon name="speaking" /></span>
       <div>
         <strong>{{ recording() ? 'Recording your response…' : 'Let your voice be heard' }}</strong>
         <p>
           {{
             recording()
-              ? seconds() + ' seconds recorded'
+              ? seconds() + ' / ' + limitSeconds() + ' seconds recorded'
               : 'Record your answer or upload an audio file.'
           }}
         </p>
@@ -125,6 +164,11 @@ export class AudioPlayer {
 })
 export class AudioRecorder implements OnDestroy {
   value = input('');
+  preparationSeconds = input(0);
+  limitSeconds = input(300);
+  preparationRemaining = signal(0);
+  preparing = signal(false);
+  prepared = signal(false);
   changed = output<{ audioUrl: string }>();
   recording = signal(false);
   seconds = signal(0);
@@ -134,15 +178,32 @@ export class AudioRecorder implements OnDestroy {
   private recorder?: MediaRecorder;
   private stream?: MediaStream;
   private timer?: ReturnType<typeof setInterval>;
+  private preparationTimer?: ReturnType<typeof setInterval>;
   private alive = true;
   private recordingState = inject(RecordingState);
   private pending = false;
+  prepare() {
+    clearInterval(this.preparationTimer);
+    this.preparationRemaining.set(this.preparationSeconds());
+    this.preparing.set(true);
+    this.prepared.set(false);
+    this.preparationTimer = setInterval(() => {
+      this.preparationRemaining.update((value) => Math.max(0, value - 1));
+      if (!this.preparationRemaining()) {
+        clearInterval(this.preparationTimer);
+        this.preparing.set(false);
+        this.prepared.set(true);
+      }
+    }, 1000);
+  }
   async start() {
     if (this.recordingState.pending()) {
       this.error.set('Finish saving your other recording first.');
       return;
     }
     this.error.set('');
+    clearInterval(this.preparationTimer);
+    this.preparing.set(false);
     this.pending = true;
     this.recordingState.begin();
     this.busy.set(true);
@@ -182,7 +243,7 @@ export class AudioRecorder implements OnDestroy {
       this.seconds.set(0);
       this.timer = setInterval(() => {
         this.seconds.update((value) => value + 1);
-        if (this.seconds() >= 300) this.stop();
+        if (this.seconds() >= this.limitSeconds()) this.stop();
       }, 1000);
     } catch {
       this.busy.set(false);
@@ -206,6 +267,7 @@ export class AudioRecorder implements OnDestroy {
   }
   ngOnDestroy() {
     this.alive = false;
+    clearInterval(this.preparationTimer);
     this.finishPending();
     this.stop();
     this.stream?.getTracks().forEach((track) => track.stop());

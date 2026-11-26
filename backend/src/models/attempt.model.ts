@@ -2,7 +2,6 @@ import { Schema, model, type InferSchemaType } from 'mongoose';
 import { documentOptions, embeddedOptions } from './shared.js';
 import { ExamModel } from './exam.model.js';
 import { QuestionFormatModel } from './common.model.js';
-import { UserModel } from './user.model.js';
 import { assertAnswerMapping, getExamQuestions } from './validation/answer-mapping.js';
 
 export const answerSchema = new Schema({
@@ -29,8 +28,18 @@ const bandScore = () => ({ type: Number, min: 0, max: 9, default: null });
 
 export const attemptSchema = new Schema({
   examId: { type: Schema.Types.ObjectId, ref: 'Exam', required: true, immutable: true },
-  studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true, immutable: true },
-  status: { type: String, enum: ['IN_PROGRESS', 'SUBMITTED', 'GRADED'], default: 'IN_PROGRESS', required: true },
+  learner: { type: new Schema({
+    fullName: { type: String, required: true, trim: true, minlength: 2, maxlength: 120 },
+    email: { type: String, default: '', trim: true, lowercase: true, maxlength: 254, validate: { validator: (value: string) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), message: 'Invalid learner email' } },
+    phone: { type: String, default: '', maxlength: 40 },
+    className: { type: String, default: '', maxlength: 120 },
+  }, embeddedOptions), default: null },
+  invitationTokenHash: { type: String, select: false, immutable: true },
+  claimKeyHash: { type: String, select: false },
+  accessTokenHash: { type: String, select: false },
+  revokedAt: { type: Date, default: null },
+  invitedAt: { type: Date, default: Date.now },
+  status: { type: String, enum: ['INVITED', 'IN_PROGRESS', 'SUBMITTED', 'GRADED'], default: 'INVITED', required: true },
   answers: {
     listening: answerMap(),
     reading: answerMap(),
@@ -46,21 +55,25 @@ export const attemptSchema = new Schema({
       speaking: bandScore(),
     },
     overallFeedback: { type: String, default: '' },
-    gradedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    gradedBy: { type: String, default: null },
     gradedAt: { type: Date, default: null },
     releasedAt: { type: Date, default: null },
   },
-  startedAt: { type: Date, default: Date.now },
+  startedAt: { type: Date, default: null },
   lastSavedAt: { type: Date, default: Date.now },
   submittedAt: { type: Date, default: null },
+  elapsedSeconds: { type: Number, default: 0, min: 0, validate: { validator: Number.isInteger, message: 'Elapsed seconds must be an integer' } },
 }, { ...documentOptions, collection: 'attempts', toJSON: { flattenMaps: true } });
 
-attemptSchema.index({ studentId: 1, createdAt: -1 });
-attemptSchema.index({ examId: 1, studentId: 1, createdAt: -1 });
+attemptSchema.index({ examId: 1, createdAt: -1 });
+attemptSchema.index({ 'learner.email': 1, createdAt: -1 });
 attemptSchema.index({ status: 1, submittedAt: -1 });
+attemptSchema.index({ invitationTokenHash: 1 }, { unique: true, partialFilterExpression: { invitationTokenHash: { $type: 'string' } } });
+attemptSchema.index({ accessTokenHash: 1 }, { unique: true, partialFilterExpression: { accessTokenHash: { $type: 'string' } } });
 
 attemptSchema.pre('validate', function () {
-  if (this.status !== 'IN_PROGRESS' && !this.submittedAt) {
+  if (this.status !== 'INVITED' && (!this.learner || !this.startedAt)) this.invalidate('learner', 'Started sessions require learner information and a start time');
+  if (['SUBMITTED', 'GRADED'].includes(this.status) && !this.submittedAt) {
     this.invalidate('submittedAt', 'Submitted and graded attempts require submittedAt');
   }
   if (this.status === 'GRADED' && (!this.grading?.gradedAt || !this.grading.gradedBy)) {
@@ -73,34 +86,27 @@ attemptSchema.pre('validate', function () {
 
 // Cross-document checks run on save; local schema validation can run offline.
 attemptSchema.pre('save', async function () {
-  const [exam, student] = await Promise.all([
-    ExamModel.findById(this.examId),
-    UserModel.findById(this.studentId),
-  ]);
+  const exam = await ExamModel.findById(this.examId);
   if (!exam) throw new Error('Attempt exam does not exist');
-  if (!student || student.role !== 'STUDENT') throw new Error('Attempt student must reference a STUDENT user');
-  if (this.isNew && (exam.status !== 'PUBLISHED' || !student.isActive)) {
-    throw new Error('New attempts require a published exam and an active student');
+  if (this.isNew && exam.status !== 'PUBLISHED') {
+    throw new Error('New sessions require a published exam');
   }
 
   const questions = getExamQuestions(exam);
   const formatIds = [...new Set(questions.flatMap(question => question.formatId ? [question.formatId] : []))];
   const formats = await QuestionFormatModel.find({ _id: { $in: formatIds } });
-  assertAnswerMapping(questions, formats, this.answers, this.status !== 'IN_PROGRESS');
+  assertAnswerMapping(questions, formats, this.answers, ['SUBMITTED', 'GRADED'].includes(this.status));
 
   const questionIds = new Set(questions.map(question => question.id));
   for (const questionId of this.grading?.questionFeedback?.keys() ?? []) {
     if (!questionIds.has(questionId)) throw new Error(`Feedback references unknown question: ${questionId}`);
   }
-  if (this.grading?.gradedBy) {
-    const teacher = await UserModel.findById(this.grading.gradedBy);
-    if (!teacher || teacher.role !== 'TEACHER') throw new Error('gradedBy must reference a TEACHER user');
-  }
   if (!this.isNew) {
     const stored = await AttemptModel.findById(this._id).select('status');
     if (stored) {
-      if (stored.status !== 'IN_PROGRESS' && this.isModified('answers')) throw new Error('Submitted answers cannot be edited');
-      const order = ['IN_PROGRESS', 'SUBMITTED', 'GRADED'];
+      if (['SUBMITTED', 'GRADED'].includes(stored.status) && this.isModified('answers')) throw new Error('Submitted answers cannot be edited');
+      if (stored.status !== 'INVITED' && this.isModified('learner')) throw new Error('Learner information is fixed for this session');
+      const order = ['INVITED', 'IN_PROGRESS', 'SUBMITTED', 'GRADED'];
       if (order.indexOf(this.status) < order.indexOf(stored.status)) throw new Error('Attempt status cannot move backwards');
     }
   }

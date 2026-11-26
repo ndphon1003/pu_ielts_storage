@@ -3,219 +3,150 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PracticeService } from '../../core/services/practice.service';
-import { AuthService } from '../../core/services/auth.service';
+import { FeedbackService } from '../../core/services/feedback.service';
 import { Attempt, bandScore } from '../../core/models/practice';
-import { Icon } from '../../shared/ui/icon';
 import { StatusBadge } from '../../shared/ui/badges';
-import { EmptyState } from '../../shared/ui/empty-state';
+
 @Component({
   selector: 'app-attempt-list',
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink, Icon, StatusBadge, EmptyState],
-  template: ` <div class="page-heading">
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, StatusBadge],
+  template: `<div class="page-heading">
       <div>
-        <span class="eyebrow">{{
-          teacher ? 'TURN EFFORT INTO UNDERSTANDING' : 'EVERY ATTEMPT TELLS A STORY'
-        }}</span>
-        <h1>
-          {{ teacher ? 'Student attempts' : 'My learning journey' }}<span class="title-dot">.</span>
-        </h1>
-        <p>
-          {{
-            teacher
-              ? 'Review your students’ work and help them take the next step.'
-              : 'Your practice, progress, and personal feedback — all in one place.'
-          }}
-        </p>
+        <span class="eyebrow">ONE RECORD PER SESSION</span>
+        <h1>Learner sessions<span class="title-dot">.</span></h1>
+        <p>Review learner details, saved answers and results for every exam link.</p>
       </div>
-      @if (!teacher) {
-        <a class="btn btn-primary" routerLink="/student/exams"
-          >Find a new challenge<app-icon name="arrow"
-        /></a>
-      }
-    </div>
-    <div class="history-summary">
-      <span
-        ><strong>{{ own().length }}</strong
-        >total attempts</span
-      ><span
-        ><strong>{{ completed() }}</strong
-        >submitted</span
-      ><span
-        ><strong>{{ reviewed() }}</strong
-        >with feedback</span
-      >
-    </div>
-    <div class="filter-toolbar">
-      <div class="tabs">
-        @for (tab of tabs; track tab.value) {
-          <button [class.active]="status() === tab.value" (click)="status.set(tab.value)">
-            {{ tab.label }}
-          </button>
-        }
-      </div>
+      <a class="btn btn-primary" routerLink="/teacher/exams">Export an exam link</a>
     </div>
     <div class="list-filters">
-      <div class="input-icon search-field">
-        <app-icon name="search" /><input
-          aria-label="Search attempts"
-          placeholder="Search by exam title…"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-        />
-      </div>
-      @if (teacher) {
-        <select
-          aria-label="Filter by student"
-          [ngModel]="student()"
-          (ngModelChange)="student.set($event)"
-        >
-          <option value="">All students</option>
-          @for (user of students(); track user._id) {
-            <option [value]="user._id">{{ user.fullName }}</option>
-          }</select
-        ><select
-          aria-label="Filter by exam"
-          [ngModel]="examFilter()"
-          (ngModelChange)="examFilter.set($event)"
-        >
-          <option value="">All exams</option>
-          @for (exam of data.exams(); track exam._id) {
-            <option [value]="exam._id">{{ exam.title }}</option>
-          }
-        </select>
-      }
+      <input
+        aria-label="Search sessions"
+        placeholder="Search by learner, email or exam…"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      /><select
+        aria-label="Filter by status"
+        [ngModel]="status()"
+        (ngModelChange)="status.set($event)"
+      >
+        @for (item of statuses; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }</select
+      ><select
+        aria-label="Filter by exam"
+        [ngModel]="examFilter()"
+        (ngModelChange)="examFilter.set($event)"
+      >
+        <option value="">All exams</option>
+        @for (exam of data.exams(); track exam._id) {
+          <option [value]="exam._id">{{ exam.title }}</option>
+        }
+      </select>
     </div>
     <div class="card table-wrap">
       <table class="attempts-table">
         <thead>
           <tr>
-            @if (teacher) {
-              <th>Student</th>
-            }
-            <th>Practice exam</th>
+            <th>Learner</th>
+            <th>Exam</th>
             <th>Status</th>
-            <th>{{ teacher ? 'Average band' : 'Your band' }}</th>
-            <th>Submitted</th>
-            <th></th>
+            <th>Average band</th>
+            <th>Created / submitted</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           @for (attempt of filtered(); track attempt._id) {
             <tr>
-              @if (teacher) {
-                <td>
-                  <div class="person-cell">
-                    <span class="avatar small">{{ name(attempt.studentId).slice(0, 1) }}</span
-                    ><strong>{{ name(attempt.studentId) }}</strong>
-                  </div>
-                </td>
-              }
-              <td class="attempt-title">
-                <strong>{{ title(attempt.examId) }}</strong
-                ><small class="cell-subtitle"
-                  >Started {{ attempt.startedAt | date: 'MMM d, yyyy' }}</small
-                >
-              </td>
-              <td data-label="Status"><app-status-badge [status]="attempt.status" /></td>
-              <td data-label="Average band">
-                <span class="table-band">{{
-                  visibleScore(attempt) !== null ? (visibleScore(attempt) | number: '1.1-1') : '—'
-                }}</span>
-              </td>
-              <td data-label="Submitted" class="muted">
-                {{
-                  attempt.submittedAt
-                    ? (attempt.submittedAt | date: 'MMM d, yyyy')
-                    : 'Not submitted'
-                }}
-              </td>
               <td>
-                <a
-                  class="text-link nowrap"
-                  [routerLink]="
-                    teacher
-                      ? ['/teacher/attempts', attempt._id]
-                      : attempt.status === 'IN_PROGRESS'
-                        ? ['/student/attempt', attempt._id]
-                        : ['/student/results', attempt._id]
-                  "
-                  >{{
-                    teacher
-                      ? attempt.status === 'IN_PROGRESS'
-                        ? 'View'
-                        : 'Review'
-                      : attempt.status === 'IN_PROGRESS'
-                        ? 'Continue'
-                        : attempt.grading.releasedAt
-                          ? 'View result'
-                          : 'View submission'
-                  }}<app-icon name="arrow"
-                /></a>
+                <strong>{{ attempt.learner?.fullName || 'Invitation not started' }}</strong
+                ><small class="session-email">{{ attempt.learner?.email }}</small
+                ><small>{{ attempt.learner?.className }}</small>
+              </td>
+              <td>{{ title(attempt.examId) }}</td>
+              <td>
+                <app-status-badge [status]="attempt.revokedAt ? 'REVOKED' : attempt.status" />
+              </td>
+              <td>{{ score(attempt) == null ? '—' : (score(attempt) | number: '1.1-1') }}</td>
+              <td>{{ attempt.submittedAt || attempt.invitedAt | date: 'MMM d, h:mm a' }}</td>
+              <td>
+                <div class="table-actions">
+                  <a
+                    class="btn btn-secondary btn-small"
+                    [routerLink]="['/teacher/attempts', attempt._id]"
+                    >View session</a
+                  >
+                  @if (!attempt.revokedAt) {
+                    <button class="text-button danger-text" (click)="revoke(attempt)">
+                      Revoke access
+                    </button>
+                  }
+                </div>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td [attr.colspan]="teacher ? 6 : 5">
-                <app-empty-state
-                  title="No attempts here yet"
-                  message="Try a different filter, or start a practice exam."
-                  icon="attempts"
-                />
-              </td>
+              <td colspan="6">No sessions found.</td>
             </tr>
           }
         </tbody>
       </table>
-      <div class="table-footer">
-        {{ filtered().length }} attempts<span>Your progress is worth keeping.</span>
-      </div>
     </div>`,
 })
 export class AttemptList {
   data = inject(PracticeService);
-  auth = inject(AuthService);
+  private feedback = inject(FeedbackService);
   private route = inject(ActivatedRoute);
-  status = signal('ALL');
   search = signal('');
-  student = signal(this.route.snapshot.queryParamMap.get('student') ?? '');
-  examFilter = signal('');
-  tabs = [
-    { value: 'ALL', label: 'All attempts' },
+  status = signal(this.route.snapshot.queryParamMap.get('status') ?? 'ALL');
+  examFilter = signal(this.route.snapshot.queryParamMap.get('exam') ?? '');
+  score = bandScore;
+  statuses = [
+    { value: 'ALL', label: 'All sessions' },
+    { value: 'INVITED', label: 'Not started' },
     { value: 'IN_PROGRESS', label: 'In progress' },
     { value: 'SUBMITTED', label: 'Awaiting review' },
     { value: 'GRADED', label: 'Graded' },
+    { value: 'REVOKED', label: 'Revoked' },
   ];
-  get teacher() {
-    return this.auth.user()?.role === 'TEACHER';
-  }
-  own = computed(() =>
+  filtered = computed(() =>
     this.data
       .attempts()
-      .filter((attempt) => this.teacher || attempt.studentId === this.auth.user()?._id),
-  );
-  students = computed(() => this.data.users().filter((user) => user.role === 'STUDENT'));
-  completed = computed(
-    () => this.own().filter((attempt) => attempt.status !== 'IN_PROGRESS').length,
-  );
-  reviewed = computed(() => this.own().filter((attempt) => !!attempt.grading.releasedAt).length);
-  filtered = computed(() =>
-    this.own()
       .filter(
         (attempt) =>
-          (this.status() === 'ALL' || attempt.status === this.status()) &&
-          (!this.student() || attempt.studentId === this.student()) &&
+          (this.status() === 'ALL' ||
+            (attempt.revokedAt ? 'REVOKED' : attempt.status) === this.status()) &&
           (!this.examFilter() || attempt.examId === this.examFilter()) &&
-          this.title(attempt.examId).toLowerCase().includes(this.search().toLowerCase()),
+          [
+            this.title(attempt.examId),
+            attempt.learner?.fullName,
+            attempt.learner?.email,
+            attempt.learner?.className,
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(this.search().toLowerCase()),
       )
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
+      .sort((a, b) => b.invitedAt.localeCompare(a.invitedAt)),
   );
   title(id: string) {
-    return this.data.exams().find((exam) => exam._id === id)?.title ?? 'Practice exam';
+    return this.data.exams().find((e) => e._id === id)?.title ?? 'Practice exam';
   }
-  name(id: string) {
-    return this.data.users().find((user) => user._id === id)?.fullName ?? 'Student';
-  }
-  visibleScore(attempt: Attempt) {
-    return this.teacher || attempt.grading.releasedAt ? bandScore(attempt) : null;
+  async revoke(attempt: Attempt) {
+    if (
+      !(await this.feedback.confirm(
+        'Revoke this session link?',
+        'This stops learner access and preserves all saved answers and results.',
+        'Revoke access',
+        true,
+      ))
+    )
+      return;
+    try {
+      await this.data.revokeInvitation(attempt._id);
+      this.feedback.notify('Session access revoked.');
+    } catch (error) {
+      this.feedback.notify((error as Error).message, true);
+    }
   }
 }

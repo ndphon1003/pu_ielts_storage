@@ -11,19 +11,20 @@ import { Icon } from '../../shared/ui/icon';
     ><div class="login-card">
       <span class="login-emblem"><app-icon name="cap" /></span
       ><span class="eyebrow">LET'S KEEP GROWING</span>
-      <h1>Welcome back.</h1>
-      <p class="login-intro">Your next step towards a higher band starts here.</p>
+      <h1>Teacher login.</h1>
+      <p class="login-intro">
+        Manage your exams and learner sessions. Students enter through their exam link.
+      </p>
       <form (ngSubmit)="login()" #form="ngForm">
-        <label class="field-label" for="email">Email address</label>
+        <label class="field-label" for="email">Username</label>
         <div class="input-icon">
           <app-icon name="mail" /><input
             id="email"
             name="email"
-            type="email"
+            type="text"
             [(ngModel)]="email"
-            placeholder="you@example.com"
+            placeholder="Teacher username"
             required
-            email
             autocomplete="username"
           />
         </div>
@@ -55,7 +56,7 @@ import { Icon } from '../../shared/ui/icon';
         </div>
         @if (help()) {
           <p class="info-note">
-            Ask your teacher to help with your account. For this preview, use a demo account below.
+            Use the teacher account configured by the site owner. Students do not need to log in.
           </p>
         }
         @if (error()) {
@@ -69,18 +70,6 @@ import { Icon } from '../../shared/ui/icon';
           {{ busy() ? 'Signing you in…' : 'Log in' }}<app-icon name="arrow" />
         </button>
       </form>
-      <div class="divider-label"><span>or explore the demo</span></div>
-      <div class="demo-buttons">
-        <button class="btn btn-secondary" (click)="demo('STUDENT')">
-          <app-icon name="cap" />I'm a student</button
-        ><button class="btn btn-secondary" (click)="demo('TEACHER')">
-          <app-icon name="students" />I'm a teacher
-        </button>
-      </div>
-      <p class="demo-note">
-        Demo password: <code>Practice123!</code><br />student&#64;ielts.test ·
-        teacher&#64;ielts.test
-      </p>
       <p class="login-footnote"><app-icon name="lock" />Your own space to learn and improve.</p>
     </div></app-auth-layout
   >`,
@@ -102,17 +91,12 @@ export class Login {
     try {
       await this.auth.login(this.email, this.password, this.remember);
       const target = this.route.snapshot.queryParamMap.get('returnUrl');
-      const prefix = this.auth.user()?.role === 'TEACHER' ? '/teacher/' : '/student/';
+      const prefix = '/teacher/';
       await this.router.navigateByUrl(target?.startsWith(prefix) ? target : this.auth.home());
     } catch (error) {
       this.error.set((error as Error).message);
     } finally {
       this.busy.set(false);
     }
-  }
-  async demo(role: 'TEACHER' | 'STUDENT') {
-    this.email = role === 'TEACHER' ? 'teacher@ielts.test' : 'student@ielts.test';
-    this.password = 'Practice123!';
-    await this.login();
   }
 }

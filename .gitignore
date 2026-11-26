@@ -8,6 +8,7 @@ node_modules/
 dist/
 .angular/
 coverage/
+backend/uploads/
 
 # IDEs and OS files
 .vscode/*

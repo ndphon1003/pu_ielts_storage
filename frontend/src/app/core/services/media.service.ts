@@ -1,9 +1,14 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, Pipe, PipeTransform, inject } from '@angular/core';
-import { newId } from '../models/practice';
+import { firstValueFrom } from 'rxjs';
+import { appConfigValues } from '../config/app-config';
+import { SessionTokenService } from './session-token.service';
 
 @Injectable({ providedIn: 'root' })
 export class MediaService {
   private cache = new Map<string, Promise<string>>();
+  private http = inject(HttpClient);
+  private token = inject(SessionTokenService);
   private db(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open('ielts-practice-media', 1);
@@ -13,21 +18,19 @@ export class MediaService {
     });
   }
   async save(file: Blob): Promise<string> {
-    if (file.size > 25 * 1024 * 1024) throw new Error('Please choose a file smaller than 25 MB.');
-    const key = `media:${newId()}`;
-    const db = await this.db();
+    const limitMb = file.type.startsWith('video/') ? 500 : 25;
+    if (file.size > limitMb * 1024 * 1024)
+      throw new Error(`Please choose a file no larger than ${limitMb} MB.`);
     try {
-      await new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction('files', 'readwrite');
-        transaction.objectStore('files').put(file, key);
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () =>
-          reject(new Error('Unable to save this file. Your browser storage may be full.'));
-      });
-    } finally {
-      db.close();
+      const result = await firstValueFrom(this.http.post<{ url: string }>(
+        `${appConfigValues.apiBaseUrl}/media`, file,
+        { headers: { ...this.token.headers(), 'Content-Type': file.type } },
+      ));
+      return result.url;
+    } catch (error) {
+      const value = error as { error?: { error?: string } };
+      throw new Error(value.error?.error ?? 'Unable to upload this file.');
     }
-    return key;
   }
   resolve(key: string): Promise<string> {
     if (!key.startsWith('media:')) return Promise.resolve(key);

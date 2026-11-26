@@ -1,52 +1,62 @@
-import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { PracticeService } from './practice.service';
-import { Role } from '../models/practice';
+import { AuthApiService } from './auth-api.service';
+import { Teacher } from '../models/practice';
+import { SessionTokenService } from './session-token.service';
+import { apiError } from './api-practice.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly data = inject(PracticeService);
-  private readonly userId = signal(this.restore());
-  readonly user = computed(
-    () => this.data.users().find((user) => user._id === this.userId() && user.isActive) ?? null,
-  );
-  readonly home = computed(() =>
-    this.user()?.role === 'TEACHER' ? '/teacher/dashboard' : '/student/dashboard',
-  );
-  private restore(): string | null {
-    if (!this.browser) return null;
+  private data = inject(PracticeService);
+  private api = inject(AuthApiService);
+  private token = inject(SessionTokenService);
+  readonly user = signal<Teacher | null>(null);
+  readonly home = computed(() => '/teacher/dashboard');
+  private loading?: Promise<boolean>;
+  ensureSession(): Promise<boolean> {
+    const wasGuest = this.token.useTeacher();
+    if (this.user())
+      return wasGuest
+        ? Promise.all([this.data.loadExams(), this.data.loadAttempts()])
+            .then(() => true)
+            .catch(() => {
+              this.logout();
+              return false;
+            })
+        : Promise.resolve(true);
+    return (this.loading ??= this.restore().finally(() => {
+      this.loading = undefined;
+    }));
+  }
+  private async restore() {
+    if (!this.token.get()) return false;
     try {
-      return sessionStorage.getItem('ielts-session') ?? localStorage.getItem('ielts-session');
+      const result = await this.api.me(this.token.get()!);
+      this.user.set(result.user);
+      await Promise.all([this.data.loadExams(), this.data.loadAttempts()]);
+      return true;
     } catch {
-      return null;
+      this.logout();
+      return false;
     }
   }
-  async login(email: string, password: string, remember: boolean) {
-    const user = this.data
-      .users()
-      .find((user) => user.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user || !user.isActive || password !== 'Practice123!')
-      throw new Error('Email or password is incorrect. Try one of the demo accounts below.');
-    this.userId.set(user._id);
-    if (this.browser) {
-      this.clearStorage();
-      (remember ? localStorage : sessionStorage).setItem('ielts-session', user._id);
+  async login(username: string, password: string, remember: boolean) {
+    try {
+      const result = await this.api.login(username.trim(), password);
+      this.logout();
+      this.token.set(result.accessToken, remember);
+      this.token.useTeacher();
+      this.user.set(result.user);
+      await Promise.all([this.data.loadExams(), this.data.loadAttempts()]);
+    } catch (error) {
+      this.logout();
+      throw apiError(error, 'Could not sign in. Check your credentials.');
     }
-  }
-  async demo(role: Role) {
-    await this.login(
-      role === 'TEACHER' ? 'teacher@ielts.test' : 'student@ielts.test',
-      'Practice123!',
-      false,
-    );
   }
   logout() {
-    this.userId.set(null);
-    if (this.browser) this.clearStorage();
-  }
-  private clearStorage() {
-    localStorage.removeItem('ielts-session');
-    sessionStorage.removeItem('ielts-session');
+    this.token.clear();
+    this.token.useTeacher();
+    this.user.set(null);
+    this.data.clear();
   }
 }

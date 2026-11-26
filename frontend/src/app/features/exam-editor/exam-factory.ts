@@ -2,6 +2,9 @@ import { Exam, QuestionGroup, Skill, content, newId } from '../../core/models/pr
 const group = (): QuestionGroup => ({
   _id: newId(),
   type: 'TEXT',
+  formatCode: 'SHORT_ANSWER',
+  layout: 'LIST',
+  options: [],
   instructions: 'Write NO MORE THAN TWO WORDS for each answer.',
   content: content(),
   questions: [{ _id: newId(), numbers: [1], type: 'TEXT', content: content(), options: [] }],
@@ -24,6 +27,7 @@ export function enableSkill(exam: Exam, skill: Skill) {
   if (exam[skill]) return;
   if (skill === 'listening')
     exam.listening = {
+      mediaMode: 'SHARED',
       audioUrls: [],
       parts: [1, 2, 3, 4].map((number) => ({
         _id: newId(),
@@ -68,11 +72,18 @@ export function renumber(exam: Exam) {
   for (const sections of [exam.listening?.parts, exam.reading?.passages]) {
     let number = 1;
     for (const section of sections ?? [])
-      for (const item of section.questionGroups)
+      for (const item of section.questionGroups) {
+        const remapped = new Map<number, number>();
         for (const question of item.questions) {
           const count = question.type === 'MULTIPLE_CHOICE' ? question.requiredSelections || 2 : 1;
+          remapped.set(question.numbers[0], number);
           question.numbers = Array.from({ length: count }, () => number++);
         }
+        if (item.template)
+          item.template = item.template.replace(/\[(\d+)\]/g, (token, old) =>
+            remapped.has(Number(old)) ? `[${remapped.get(Number(old))}]` : token,
+          );
+      }
   }
 }
 export const newGroup = group;

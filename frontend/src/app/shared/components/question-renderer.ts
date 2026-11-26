@@ -10,9 +10,10 @@ import { AudioPlayer, AudioRecorder } from './media-components';
   template: ` <div
     [id]="'question-' + question()._id"
     class="question"
+    [class.compact-question]="compact()"
     [class.essay-question]="question().type === 'ESSAY'"
   >
-    @if (question().type !== 'ESSAY') {
+    @if (question().type !== 'ESSAY' && !compact()) {
       <div class="question-label">
         <span class="question-number">{{ question().numbers.join('–') }}</span
         ><label [for]="question()._id">{{ question().content.text }}</label>
@@ -29,28 +30,53 @@ import { AudioPlayer, AudioRecorder } from './media-components';
         <input
           class="answer-input"
           [id]="question()._id"
+          [attr.aria-label]="'Answer ' + question().numbers.join('-')"
+          [readOnly]="readonly()"
           [ngModel]="answer()?.text || ''"
           (ngModelChange)="changed.emit({ text: $event })"
           placeholder="Your answer"
           autocomplete="off"
         />
+        @if (question().wordLimit) {
+          <small [class.field-error]="words > question().wordLimit!"
+            >{{ words }}/{{ question().wordLimit }} words</small
+          >
+        }
       }
       @case ('SINGLE_CHOICE') {
-        <div class="choice-options">
-          @for (option of question().options; track option.id) {
-            <label
-              class="choice"
-              [class.selected]="answer()?.selectedOptionIds?.includes(option.id)"
-              ><input
-                type="radio"
-                [name]="question()._id"
-                [value]="option.id"
-                [checked]="answer()?.selectedOptionIds?.includes(option.id)"
-                (change)="changed.emit({ selectedOptionIds: [option.id] })"
-              /><span>{{ option.label }}{{ option.text ? ' · ' + option.text : '' }}</span></label
-            >
-          }
-        </div>
+        @if (compact()) {
+          <select
+            [id]="question()._id"
+            [attr.aria-label]="'Answer ' + question().numbers[0]"
+            [disabled]="readonly()"
+            [ngModel]="answer()?.selectedOptionIds?.[0] || ''"
+            (ngModelChange)="changed.emit({ selectedOptionIds: $event ? [$event] : [] })"
+          >
+            <option value="">{{ question().numbers[0] }}. Choose</option>
+            @for (option of question().options; track option.id) {
+              <option [value]="option.id">
+                {{ option.label }}{{ option.text ? ' · ' + option.text : '' }}
+              </option>
+            }
+          </select>
+        } @else {
+          <div class="choice-options">
+            @for (option of question().options; track option.id) {
+              <label
+                class="choice"
+                [class.selected]="answer()?.selectedOptionIds?.includes(option.id)"
+                ><input
+                  type="radio"
+                  [disabled]="readonly()"
+                  [name]="question()._id"
+                  [value]="option.id"
+                  [checked]="answer()?.selectedOptionIds?.includes(option.id)"
+                  (change)="changed.emit({ selectedOptionIds: [option.id] })"
+                /><span>{{ option.label }}{{ option.text ? ' · ' + option.text : '' }}</span></label
+              >
+            }
+          </div>
+        }
       }
       @case ('MULTIPLE_CHOICE') {
         <div class="choice-options">
@@ -61,8 +87,10 @@ import { AudioPlayer, AudioRecorder } from './media-components';
               ><input
                 type="checkbox"
                 [disabled]="
-                  !answer()?.selectedOptionIds?.includes(option.id) &&
-                  (answer()?.selectedOptionIds?.length || 0) >= (question().requiredSelections || 2)
+                  readonly() ||
+                  (!answer()?.selectedOptionIds?.includes(option.id) &&
+                    (answer()?.selectedOptionIds?.length || 0) >=
+                      (question().requiredSelections || 2))
                 "
                 [checked]="answer()?.selectedOptionIds?.includes(option.id)"
                 (change)="toggle(option.id)"
@@ -90,7 +118,12 @@ import { AudioPlayer, AudioRecorder } from './media-components';
         </div>
       }
       @case ('AUDIO') {
-        <app-audio-recorder [value]="answer()?.audioUrl || ''" (changed)="changed.emit($event)" />
+        <app-audio-recorder
+          [value]="answer()?.audioUrl || ''"
+          [preparationSeconds]="question().preparationSeconds || 0"
+          [limitSeconds]="question().recordingLimitSeconds || 300"
+          (changed)="changed.emit($event)"
+        />
       }
     }
   </div>`,
@@ -99,6 +132,8 @@ export class QuestionRenderer {
   question = input.required<Question>();
   answer = input<Answer>();
   changed = output<Answer>();
+  compact = input(false);
+  readonly = input(false);
   get words() {
     return this.answer()?.text?.trim().split(/\s+/).filter(Boolean).length ?? 0;
   }

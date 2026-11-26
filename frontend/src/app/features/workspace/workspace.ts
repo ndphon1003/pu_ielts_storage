@@ -11,7 +11,6 @@ import {
 import { AsyncPipe, TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PracticeService } from '../../core/services/practice.service';
-import { AuthService } from '../../core/services/auth.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { MediaUrlPipe } from '../../core/services/media.service';
 import {
@@ -25,6 +24,7 @@ import { Icon } from '../../shared/ui/icon';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { AudioPlayer } from '../../shared/components/media-components';
 import { QuestionRenderer } from '../../shared/components/question-renderer';
+import { QuestionGroupRenderer } from '../../shared/components/question-group-renderer';
 import { QuestionNavigation } from '../../shared/components/question-navigation';
 import { ExamTimer } from '../../shared/components/exam-timer';
 @Component({
@@ -38,6 +38,7 @@ import { ExamTimer } from '../../shared/components/exam-timer';
     EmptyState,
     AudioPlayer,
     QuestionRenderer,
+    QuestionGroupRenderer,
     QuestionNavigation,
     ExamTimer,
   ],
@@ -45,8 +46,10 @@ import { ExamTimer } from '../../shared/components/exam-timer';
       <div class="focus-layout">
         <header class="focus-header">
           <div>
-            <a class="back-link" [routerLink]="preview ? '/teacher/exams' : '/student/exams'"
-              ><app-icon name="back" /><span>Back to exams</span></a
+            <a class="back-link" [routerLink]="preview ? '/teacher/exams' : '/'"
+              ><app-icon name="back" /><span>{{
+                preview ? 'Back to exams' : 'Back to home'
+              }}</span></a
             ><span class="focus-divider"></span
             ><a class="focus-brand" routerLink="/"><app-icon name="cap" /></a
             ><strong>{{ exam.title }}</strong>
@@ -167,7 +170,12 @@ import { ExamTimer } from '../../shared/components/exam-timer';
                           >
                           <p>{{ group.content.text }}</p>
                           <strong>{{ group.instructions }}</strong>
-                          @for (image of group.content.imageUrls; track image) {
+                          @for (
+                            image of group.layout === 'DIAGRAM'
+                              ? group.content.imageUrls.slice(1)
+                              : group.content.imageUrls;
+                            track image
+                          ) {
                             <img
                               class="question-image"
                               [src]="image | mediaUrl | async"
@@ -178,13 +186,11 @@ import { ExamTimer } from '../../shared/components/exam-timer';
                             <app-audio-player [src]="audio" label="Question group recording" />
                           }
                         </div>
-                        @for (question of group.questions; track question._id) {
-                          <app-question
-                            [question]="question"
-                            [answer]="answers()[section.skill][question._id]"
-                            (changed)="update(question._id, $event)"
-                          />
-                        }
+                        <app-question-group
+                          [group]="group"
+                          [answers]="answers()[section.skill]"
+                          (changed)="update($event.id, $event.answer)"
+                        />
                       </section>
                     }
                   } @else {
@@ -253,9 +259,7 @@ import { ExamTimer } from '../../shared/components/exam-timer';
         <app-empty-state
           title="Practice unavailable"
           message="This attempt could not be found, or has already been submitted."
-          ><a
-            class="btn btn-primary"
-            [routerLink]="preview ? '/teacher/exams' : '/student/attempts'"
+          ><a class="btn btn-primary" [routerLink]="preview ? '/teacher/exams' : '/'"
             >Back to your workspace</a
           ></app-empty-state
         >
@@ -265,7 +269,6 @@ import { ExamTimer } from '../../shared/components/exam-timer';
 export class Workspace implements OnInit, OnDestroy {
   private recordingState = inject(RecordingState);
   private data = inject(PracticeService);
-  private auth = inject(AuthService);
   private feedback = inject(FeedbackService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -273,12 +276,7 @@ export class Workspace implements OnInit, OnDestroy {
   private id = this.route.snapshot.paramMap.get('id')!;
   private attempt = this.data
     .attempts()
-    .find(
-      (attempt) =>
-        attempt._id === this.id &&
-        attempt.studentId === this.auth.user()?._id &&
-        attempt.status === 'IN_PROGRESS',
-    );
+    .find((attempt) => attempt._id === this.id && attempt.status === 'IN_PROGRESS');
   exam = computed(() =>
     this.data.exams().find((exam) => exam._id === (this.preview ? this.id : this.attempt?.examId)),
   );
@@ -365,7 +363,7 @@ export class Workspace implements OnInit, OnDestroy {
       this.submitted = true;
       this.dirty.set(false);
       this.feedback.notify('Practice submitted. A little closer to your goal!');
-      await this.router.navigate(['/student/results', this.id]);
+      await this.router.navigate(['/session', this.id, 'results']);
     } catch (error) {
       this.feedback.notify((error as Error).message, true);
     } finally {

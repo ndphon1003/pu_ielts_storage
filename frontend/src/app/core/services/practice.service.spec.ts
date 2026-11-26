@@ -1,73 +1,120 @@
 import { TestBed } from '@angular/core/testing';
-import { MockPracticeService } from './practice.service';
-import { emptyAnswers, emptyGrading } from '../models/practice';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { ApiPracticeService } from './api-practice.service';
+import { PracticeService } from './practice.service';
+import { SessionTokenService } from './session-token.service';
+import { GuestSessionService } from './guest-session.service';
+import { emptyExam, enableSkill } from '../../features/exam-editor/exam-factory';
+import { Attempt, emptyAnswers, emptyGrading } from '../models/practice';
+import { appConfigValues } from '../config/app-config';
 
-describe('Mock practice workflow', () => {
-  let data: MockPracticeService;
+describe('Teacher links and guest session requests', () => {
+  let data: ApiPracticeService;
+  let http: HttpTestingController;
+  let tokens: SessionTokenService;
+  const base = appConfigValues.apiBaseUrl;
+  const exam = emptyExam();
+  exam._id = 'a'.repeat(24);
+  exam.title = 'Writing';
+  enableSkill(exam, 'writing');
+  const attempt: Attempt = {
+    _id: 'b'.repeat(24),
+    examId: exam._id,
+    status: 'IN_PROGRESS',
+    learner: { fullName: 'Minh Nguyen', email: 'minh@example.test', phone: '', className: '' },
+    invitedAt: new Date().toISOString(),
+    revokedAt: null,
+    startedAt: new Date().toISOString(),
+    submittedAt: null,
+    lastSavedAt: new Date().toISOString(),
+    elapsedSeconds: 0,
+    answers: emptyAnswers(),
+    grading: emptyGrading(),
+  };
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [MockPracticeService] });
-    data = TestBed.inject(MockPracticeService);
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ApiPracticeService,
+        { provide: PracticeService, useExisting: ApiPracticeService },
+      ],
+    });
+    data = TestBed.inject(ApiPracticeService);
+    http = TestBed.inject(HttpTestingController);
+    tokens = TestBed.inject(SessionTokenService);
   });
   afterEach(() => {
-    vi.restoreAllMocks();
+    http.verify();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
-  it('resumes one active attempt and preserves answers after reload', async () => {
-    const first = await data.startAttempt('exam-2', 'student-1');
-    expect((await data.startAttempt('exam-2', 'student-1'))._id).toBe(first._id);
+  it('starts with no demo data and exports an invitation using only teacher credentials', async () => {
+    expect(data.exams()).toEqual([]);
+    expect(data.attempts()).toEqual([]);
+    tokens.set('teacher-token', false);
+    const pending = data.createInvitation(exam._id);
+    const req = http.expectOne(base + '/exams/' + exam._id + '/invitations');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer teacher-token');
+    req.flush({ token: 'invitation', attempt: { ...attempt, status: 'INVITED', learner: null } });
+    expect((await pending).token).toBe('invitation');
+    expect(data.attempts()[0].learner).toBeNull();
+  });
+
+  it('saves a learner answer with its own session credential even when a teacher is logged in', async () => {
+    tokens.set('teacher-token', false);
+    tokens.setGuestToken(attempt._id, 'guest.first');
     const answers = emptyAnswers();
-    answers.reading['r-1-1'] = { selectedOptionIds: ['TRUE'] };
-    await data.saveProgress(first._id, answers, 123);
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [MockPracticeService] });
-    const restored = TestBed.inject(MockPracticeService)
-      .attempts()
-      .find((item) => item._id === first._id)!;
-    expect(restored.answers).toEqual(answers);
-    expect(restored.elapsedSeconds).toBe(123);
+    answers.writing['task'] = { text: 'My answer' };
+    const pending = data.saveProgress(attempt._id, answers, 12);
+    const req = http.expectOne(base + '/attempts/' + attempt._id + '/progress');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer guest.first');
+    expect(req.request.body).toEqual({ answers, elapsedSeconds: 12 });
+    req.flush({ attempt: { ...attempt, answers, elapsedSeconds: 12 } });
+    await pending;
+    expect(data.attempts()[0].answers.writing['task'].text).toBe('My answer');
+    tokens.clear();
+    expect(tokens.guestToken(attempt._id)).toBe('guest.first');
   });
 
-  it('locks submitted answers, keeps draft feedback private, and requires scores to release', async () => {
-    const attempt = await data.startAttempt('exam-2', 'student-1');
-    await data.submitAttempt(attempt._id, emptyAnswers(), 180);
-    await expect(data.saveProgress(attempt._id, emptyAnswers(), 190)).rejects.toThrow('no longer');
-    const grading = emptyGrading();
-    grading.overallFeedback = 'Good effort.';
-    await data.saveGrading(attempt._id, grading, false);
-    expect(data.attempts().find((item) => item._id === attempt._id)?.grading.releasedAt).toBeNull();
-    await expect(data.saveGrading(attempt._id, grading, true)).rejects.toThrow('every skill');
-    grading.skillScores.reading = 7;
-    await data.saveGrading(attempt._id, grading, true);
-    expect(data.attempts().find((item) => item._id === attempt._id)?.status).toBe('GRADED');
-    await expect(data.saveGrading(attempt._id, grading, false)).rejects.toThrow('Publish result');
+  it('reuses its claim key after a failed start request and restores the returned session', async () => {
+    const guest = TestBed.inject(GuestSessionService);
+    const raw = 'x'.repeat(43);
+    const first = guest.begin(raw, attempt.learner!);
+    const firstReq = http.expectOne(base + '/invitations/' + raw + '/start');
+    const key = firstReq.request.body.clientKey;
+    const failure = expect(first).rejects.toThrow('Temporary issue');
+    firstReq.flush({ error: 'Temporary issue' }, { status: 500, statusText: 'Error' });
+    await failure;
+    const retry = guest.begin(raw, attempt.learner!);
+    const retryReq = http.expectOne(base + '/invitations/' + raw + '/start');
+    expect(retryReq.request.body.clientKey).toBe(key);
+    retryReq.flush({ accessToken: 'guest.returned', attempt });
+    await Promise.resolve();
+    await Promise.resolve();
+    const session = http.expectOne(base + '/attempts/' + attempt._id);
+    expect(session.request.headers.get('Authorization')).toBe('Bearer guest.returned');
+    session.flush({ attempt });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne(base + '/exams/' + exam._id).flush({ exam });
+    await retry;
+    expect(data.attempts()[0]._id).toBe(attempt._id);
+    expect(tokens.guestToken(attempt._id)).toBe('guest.returned');
   });
 
-  it('protects historical exam content and rejects publishing an empty skill', async () => {
-    await expect(data.deleteExam('exam-1')).rejects.toThrow('student attempts');
-    const historical = structuredClone(data.exams()[0]);
-    historical.title = 'Changed title';
-    await expect(data.saveExam(historical)).rejects.toThrow('Create a copy');
-    const empty = {
-      ...historical,
-      _id: 'empty',
-      listening: null,
-      reading: null,
-      speaking: null,
-      writing: { task1: null, task2: null },
-    };
-    await expect(data.saveExam(empty)).rejects.toThrow('writing');
-  });
-
-  it('rolls back in-memory state when browser storage fails', async () => {
-    const previous = structuredClone(data.users());
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('Full', 'QuotaExceededError');
-    });
-    await expect(data.saveUser({ ...previous[0], fullName: 'Changed' })).rejects.toThrow(
-      'could not be saved',
-    );
-    expect(data.users()).toEqual(previous);
+  it('does not load another session when its own credential is rejected', async () => {
+    const guest = TestBed.inject(GuestSessionService);
+    tokens.setGuestToken(attempt._id, 'guest.revoked');
+    const pending = guest.restore(attempt._id);
+    http
+      .expectOne(base + '/attempts/' + attempt._id)
+      .flush({ error: 'Revoked' }, { status: 401, statusText: 'Unauthorized' });
+    expect(await pending).toBe(false);
+    expect(data.attempts()).toEqual([]);
   });
 });

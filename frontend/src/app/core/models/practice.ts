@@ -1,15 +1,14 @@
-export type Role = 'TEACHER' | 'STUDENT';
+import { effectiveQuestions } from './question-formats';
+
+export type Role = 'TEACHER';
 export type Skill = 'listening' | 'reading' | 'writing' | 'speaking';
 export const SKILLS: Skill[] = ['listening', 'reading', 'writing', 'speaking'];
 export type QuestionType = 'TEXT' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'ESSAY' | 'AUDIO';
-export interface User {
+export interface Teacher {
   _id: string;
   fullName: string;
-  email: string;
+  username?: string;
   role: Role;
-  isActive: boolean;
-  joinedAt: string;
-  targetBand: number;
 }
 export interface Content {
   text: string;
@@ -28,6 +27,9 @@ export interface Question {
   type: QuestionType;
   options: Option[];
   requiredSelections?: number;
+  wordLimit?: number;
+  preparationSeconds?: number;
+  recordingLimitSeconds?: number;
 }
 export interface QuestionGroup {
   _id: string;
@@ -35,6 +37,13 @@ export interface QuestionGroup {
   instructions: string;
   content: Content;
   questions: Question[];
+  formatCode?: string;
+  formatVersion?: number;
+  options?: Option[];
+  layout?: 'LIST' | 'INLINE' | 'TABLE' | 'FLOW_CHART' | 'DIAGRAM';
+  template?: string;
+  wordLimit?: number;
+  labelPositions?: { questionId: string; x: number; y: number }[];
 }
 export interface ListeningPart {
   _id: string;
@@ -52,6 +61,7 @@ export interface Passage {
 export interface Prompt {
   _id: string;
   content: Content;
+  taskType?: string;
 }
 export interface Exam {
   _id: string;
@@ -60,7 +70,12 @@ export interface Exam {
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   createdAt: string;
   cover: string;
-  listening: { audioUrls: string[]; parts: ListeningPart[] } | null;
+  listening: {
+    mediaMode: 'SHARED' | 'PER_PART';
+    /** Audio or video URLs retained under this name for compatibility with existing exams. */
+    audioUrls: string[];
+    parts: ListeningPart[];
+  } | null;
   reading: { passages: Passage[] } | null;
   writing: { task1: Prompt | null; task2: Prompt | null } | null;
   speaking: {
@@ -85,14 +100,22 @@ export interface Grading {
 export interface Attempt {
   _id: string;
   examId: string;
-  studentId: string;
-  status: 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED';
+  learner: Learner | null;
+  status: 'INVITED' | 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED';
+  invitedAt: string;
+  revokedAt: string | null;
   answers: Answers;
   grading: Grading;
-  startedAt: string;
+  startedAt: string | null;
   lastSavedAt: string;
   submittedAt: string | null;
   elapsedSeconds: number;
+}
+export interface Learner {
+  fullName: string;
+  email: string;
+  phone: string;
+  className: string;
 }
 export interface WorkspaceSection {
   id: string;
@@ -143,9 +166,16 @@ export function examSections(exam: Exam): WorkspaceSection[] {
       skill: 'listening',
       title: `Part ${part.number}`,
       subtitle: 'Listen carefully and answer the questions below.',
-      content: content('', [], part.audioUrls.length ? part.audioUrls : exam.listening!.audioUrls),
+      content: content(
+        '',
+        [],
+        (exam.listening!.mediaMode ??
+          (exam.listening!.audioUrls.length ? 'SHARED' : 'PER_PART')) === 'SHARED'
+          ? exam.listening!.audioUrls
+          : part.audioUrls,
+      ),
       groups: part.questionGroups,
-      questions: part.questionGroups.flatMap((group) => group.questions),
+      questions: part.questionGroups.flatMap(effectiveQuestions),
     });
   for (const passage of exam.reading?.passages ?? [])
     sections.push({
@@ -155,7 +185,7 @@ export function examSections(exam: Exam): WorkspaceSection[] {
       subtitle: passage.title,
       content: passage.content,
       groups: passage.questionGroups,
-      questions: passage.questionGroups.flatMap((group) => group.questions),
+      questions: passage.questionGroups.flatMap(effectiveQuestions),
     });
   for (const [index, task] of [exam.writing?.task1, exam.writing?.task2].entries())
     if (task)
@@ -198,7 +228,10 @@ export function examSections(exam: Exam): WorkspaceSection[] {
         content: cue.content,
         bulletPoints: cue.bulletPoints,
         groups: [],
-        questions: audioQuestions([cue, ...exam.speaking.part2.followUpQuestions]),
+        questions: audioQuestions([cue, ...exam.speaking.part2.followUpQuestions]).map(
+          (question, index) =>
+            index ? question : { ...question, preparationSeconds: 60, recordingLimitSeconds: 120 },
+        ),
       });
     if (exam.speaking.part3.questions.length)
       sections.push({

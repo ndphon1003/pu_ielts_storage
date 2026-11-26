@@ -1,103 +1,103 @@
 import { CanDeactivateFn, Routes } from '@angular/router';
-import { roleGuard } from './core/guards/auth.guard';
-import { StudentLayout, TeacherLayout } from './layouts/dashboard-layout';
+import { guestSessionGuard, roleGuard } from './core/guards/auth.guard';
+import { TeacherLayout } from './layouts/dashboard-layout';
 
 const leaveGuard: CanDeactivateFn<{ canLeave(): boolean | Promise<boolean> }> = (component) =>
   component.canLeave();
-const dashboard = () => import('./features/dashboard/dashboard').then((module) => module.Dashboard);
-const exams = () => import('./features/exams/exam-list').then((module) => module.ExamList);
-const attempts = () =>
-  import('./features/attempts/attempt-list').then((module) => module.AttemptList);
-const detail = () =>
-  import('./features/attempts/attempt-detail').then((module) => module.AttemptDetail);
-const profile = () => import('./features/people/profile').then((module) => module.Profile);
-const editor = () =>
-  import('./features/exam-editor/exam-editor').then((module) => module.ExamEditor);
-const workspace = () => import('./features/workspace/workspace').then((module) => module.Workspace);
+const workspace = () => import('./features/workspace/workspace').then((m) => m.Workspace);
+const detail = () => import('./features/attempts/attempt-detail').then((m) => m.AttemptDetail);
+const editor = () => import('./features/exam-editor/exam-editor').then((m) => m.ExamEditor);
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    loadComponent: () => import('./features/landing/landing').then((module) => module.Landing),
-    title: 'IELTS Practice · Grow with your teacher',
+    loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
+    title: 'IELTS Practice',
   },
   {
     path: 'login',
-    loadComponent: () => import('./features/auth/login').then((module) => module.Login),
-    title: 'Welcome back · IELTS Practice',
+    loadComponent: () => import('./features/auth/login').then((m) => m.Login),
+    title: 'Teacher login',
   },
   {
-    path: 'student/attempt/:id',
+    path: 'join/:token',
+    loadComponent: () => import('./features/guest-entry').then((m) => m.GuestEntry),
+    title: 'Start your exam',
+  },
+  {
+    path: 'session-unavailable',
+    loadComponent: () => import('./features/guest-entry').then((m) => m.SessionUnavailable),
+    title: 'Session unavailable',
+  },
+  {
+    path: 'session/:id/results',
+    loadComponent: detail,
+    canActivate: [guestSessionGuard],
+    data: { result: true },
+    title: 'Your submission',
+  },
+  {
+    path: 'session/:id',
     loadComponent: workspace,
-    canActivate: [roleGuard],
+    canActivate: [guestSessionGuard],
     canDeactivate: [leaveGuard],
-    data: { role: 'STUDENT' },
-    title: 'Your practice · IELTS Practice',
+    title: 'Your exam session',
   },
   {
     path: 'teacher/exams/:id/preview',
     loadComponent: workspace,
     canActivate: [roleGuard],
     canDeactivate: [leaveGuard],
-    data: { role: 'TEACHER', preview: true },
-    title: 'Exam preview · IELTS Practice',
-  },
-  {
-    path: 'student',
-    component: StudentLayout,
-    canActivate: [roleGuard],
-    canActivateChild: [roleGuard],
-    data: { role: 'STUDENT' },
-    children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      { path: 'dashboard', loadComponent: dashboard, title: 'Your overview · IELTS Practice' },
-      { path: 'exams', loadComponent: exams, title: 'Practice exams · IELTS Practice' },
-      { path: 'attempts', loadComponent: attempts, title: 'My learning journey · IELTS Practice' },
-      { path: 'results/:id', loadComponent: detail, title: 'Your feedback · IELTS Practice' },
-      { path: 'profile', loadComponent: profile, title: 'My profile · IELTS Practice' },
-    ],
+    data: { preview: true, teacher: true },
+    title: 'Exam preview',
   },
   {
     path: 'teacher',
     component: TeacherLayout,
     canActivate: [roleGuard],
     canActivateChild: [roleGuard],
-    data: { role: 'TEACHER' },
+    data: { teacher: true },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      { path: 'dashboard', loadComponent: dashboard, title: 'Your classroom · IELTS Practice' },
-      { path: 'exams', loadComponent: exams, title: 'Manage exams · IELTS Practice' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+        title: 'Overview',
+      },
+      {
+        path: 'exams',
+        loadComponent: () => import('./features/exams/exam-list').then((m) => m.ExamList),
+        title: 'Manage exams',
+      },
       {
         path: 'exams/new',
         loadComponent: editor,
         canDeactivate: [leaveGuard],
-        title: 'Create an exam · IELTS Practice',
+        title: 'Create exam',
       },
       {
         path: 'exams/:id/edit',
         loadComponent: editor,
         canDeactivate: [leaveGuard],
-        title: 'Edit exam · IELTS Practice',
+        title: 'Edit exam',
       },
       {
-        path: 'students',
-        loadComponent: () => import('./features/people/students').then((module) => module.Students),
-        title: 'My students · IELTS Practice',
+        path: 'attempts',
+        loadComponent: () => import('./features/attempts/attempt-list').then((m) => m.AttemptList),
+        title: 'Learner sessions',
       },
-      { path: 'attempts', loadComponent: attempts, title: 'Student attempts · IELTS Practice' },
       {
         path: 'attempts/:id',
         loadComponent: detail,
         canDeactivate: [leaveGuard],
-        title: 'Review & feedback · IELTS Practice',
+        title: 'Review session',
       },
-      { path: 'profile', loadComponent: profile, title: 'My profile · IELTS Practice' },
     ],
   },
   {
     path: '**',
-    loadComponent: () => import('./features/not-found').then((module) => module.NotFound),
-    title: 'Page not found · IELTS Practice',
+    loadComponent: () => import('./features/not-found').then((m) => m.NotFound),
+    title: 'Page not found',
   },
 ];

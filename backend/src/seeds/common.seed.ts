@@ -33,6 +33,7 @@ export const academicFormat = {
 
 export const questionFormats: {
   code: string;
+  version?: number;
   answerType: QuestionFormatConfig['answerType'];
   allowedSkills: QuestionFormatConfig['allowedSkills'];
   options?: { id: string; label: string }[];
@@ -50,9 +51,14 @@ export const questionFormats: {
   { code: 'TABLE_COMPLETION', answerType: 'TEXT', allowedSkills: ['LISTENING', 'READING'] },
   { code: 'FLOW_CHART_COMPLETION', answerType: 'TEXT', allowedSkills: ['LISTENING', 'READING'] },
   { code: 'SENTENCE_COMPLETION', answerType: 'TEXT', allowedSkills: ['LISTENING', 'READING'] },
-  { code: 'SUMMARY_COMPLETION', answerType: 'TEXT', allowedSkills: ['READING'] },
-  { code: 'SUMMARY_COMPLETION_OPTIONS', answerType: 'SINGLE_CHOICE', allowedSkills: ['READING'] },
+  { code: 'SUMMARY_COMPLETION', version: 2, answerType: 'TEXT', allowedSkills: ['LISTENING', 'READING'] },
+  { code: 'SUMMARY_COMPLETION_OPTIONS', version: 2, answerType: 'SINGLE_CHOICE', allowedSkills: ['LISTENING', 'READING'] },
+  ...['NOTE', 'TABLE', 'FLOW_CHART'].map(kind => ({ code: `${kind}_COMPLETION_OPTIONS`, answerType: 'SINGLE_CHOICE' as const, allowedSkills: ['LISTENING', 'READING'] as ('LISTENING' | 'READING')[] })),
+  { code: 'FORM_COMPLETION_OPTIONS', answerType: 'SINGLE_CHOICE', allowedSkills: ['LISTENING'] },
   { code: 'MAP_LABELING', answerType: 'SINGLE_CHOICE', allowedSkills: ['LISTENING'] },
+  { code: 'MAP_LABELING_TEXT', answerType: 'TEXT', allowedSkills: ['LISTENING'] },
+  { code: 'PLAN_LABELING', answerType: 'SINGLE_CHOICE', allowedSkills: ['LISTENING'] },
+  { code: 'PLAN_LABELING_TEXT', answerType: 'TEXT', allowedSkills: ['LISTENING'] },
   { code: 'DIAGRAM_LABELING', answerType: 'TEXT', allowedSkills: ['LISTENING', 'READING'] },
   { code: 'DIAGRAM_LABELING_OPTIONS', answerType: 'SINGLE_CHOICE', allowedSkills: ['LISTENING', 'READING'] },
   { code: 'TRUE_FALSE_NOT_GIVEN', answerType: 'SINGLE_CHOICE', allowedSkills: ['READING'], options: [
@@ -68,9 +74,9 @@ export async function seedCommonFormats(): Promise<void> {
   if (!await ExamFormatModel.exists({ code: academicFormat.code, version: academicFormat.version })) {
     await ExamFormatModel.create(academicFormat);
   }
-  for (const { code, ...config } of questionFormats) {
-    if (!await QuestionFormatModel.exists({ code, version: 1 })) {
-      await QuestionFormatModel.create({ code, version: 1, name: code.replaceAll('_', ' '), config });
+  for (const { code, version = 1, ...config } of questionFormats) {
+    if (!await QuestionFormatModel.exists({ code, version })) {
+      await QuestionFormatModel.create({ code, version, name: code.replaceAll('_', ' '), config });
     }
   }
 }

@@ -1,0 +1,36 @@
+# IELTS Academic question formats
+
+Reading and Listening groups store a versioned question format separately from their answer type. The API returns `formatCode` and `formatVersion`; saving an existing draft keeps that format version. Legacy payloads containing only `type` remain accepted. Published exams and student answer IDs retain their existing behavior.
+
+Run `cd backend` then `npm run db:init` when updating an existing installation. Initialization only inserts missing formats. Summary completion v2 adds Listening support; v1 and exams referencing v1 are preserved.
+
+## Available formats
+
+- Both skills: short answer, single/multiple selection, matching, note/table/flow-chart/summary completion (words or a shared list of options), sentence completion and diagram labelling (words or options).
+- Reading: True/False/Not Given, Yes/No/Not Given, matching headings, information, features and sentence endings.
+- Listening: form completion (words or options), map and plan labelling (words or options).
+- Writing Task 1: bar chart, line graph, pie chart, table, map, process/diagram, mixed visuals and other.
+- Writing Task 2: opinion, discussion, advantages/disadvantages, problem/solution, two-part question and other.
+- Speaking: Part 1 questions, Part 2 cue card and follow-ups, and Part 3 discussion questions. Part 2 has a 60-second preparation timer and a 120-second recording limit for the cue-card response. Follow-ups keep the regular recording limit. Preparation is optional in practice mode; uploaded recordings are retained as supplied.
+
+## Authoring Reading and Listening
+
+Select **Question format** in each question group. True/False and Yes/No formats create their fixed choices. Matching and completion-with-options formats have a shared choice bank; the same option may be used for more than one question. Individual choice questions retain their own choices.
+
+Select a **Question layout**:
+
+- **Question list**: ordinary questions or matching prompts with dropdown answers.
+- **Text with gaps**: insert an answer as its question number in brackets, such as `The library opens at [3].` Each question must appear exactly once.
+- **Table with gaps**: enter one row per line and separate columns with `|`, for example `Library | [3]`.
+- **Flow chart with gaps**: enter one step per line, using question-number gaps where answers belong.
+- **Labels on an image**: upload the map/plan/diagram as the first group image, then set each answer's horizontal and vertical position as percentages. Use the group preview to check placement.
+
+Question numbering and gap references update together as questions are added or removed. Removing a question replaces its gap with an underline. Changing format resets answer choices; review the instructions and template afterward. Incomplete layouts can be saved as drafts, but publication requires every gap or diagram label to refer to exactly one question.
+
+The optional word limit displays a count and warning beside text answers. It does not discard an overlong answer or prevent submission. Teachers assess answers and publish scores through the existing grading workflow; automatic answer-key scoring and criterion-level rubrics are not part of this update.
+
+This is an Academic practice workflow. It does not introduce General Training exam configuration or a full-exam countdown/automatic submission policy.
+
+## Validation
+
+Backend contract tests compare the frontend catalogue with every seeded format, test legacy requests, and round-trip each format through parsing and serialization. The MongoDB format test checks migration compatibility, persistence and answer submission for every supported format. Browser tests cover authoring, publication, shared matching choices, inline table answers, image labels, reload persistence, mobile layout and Part 2 timing.

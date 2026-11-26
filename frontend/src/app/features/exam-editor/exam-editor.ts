@@ -1,4 +1,10 @@
 import { examValidationError } from '../../core/models/exam-validation';
+import {
+  QUESTION_FORMATS,
+  WRITING_TASK_TYPES,
+  questionFormat,
+  presetOptions,
+} from '../../core/models/question-formats';
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { AsyncPipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +16,6 @@ import {
   Exam,
   Question,
   QuestionGroup,
-  QuestionType,
   SKILLS,
   Skill,
   content,
@@ -23,6 +28,7 @@ import { SkillBadge } from '../../shared/ui/badges';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { AudioPlayer, FileUploader } from '../../shared/components/media-components';
 import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
+import { QuestionGroupRenderer } from '../../shared/components/question-group-renderer';
 
 @Component({
   selector: 'app-exam-editor',
@@ -37,6 +43,7 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
     EmptyState,
     AudioPlayer,
     FileUploader,
+    QuestionGroupRenderer,
   ],
   template: ` <a class="back-link" routerLink="/teacher/exams"
       ><app-icon name="back" />Back to exams</a
@@ -154,22 +161,69 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
                 </button>
               </div>
               @if (section.skill === 'listening') {
-                <label class="field-label">Part recording</label>
-                @for (audio of partAudios(); track audio) {
+                <fieldset class="listening-media-mode">
+                  <legend>Listening media</legend>
+                  <label [class.selected]="listeningMediaMode() === 'SHARED'">
+                    <input
+                      type="radio"
+                      name="listeningMediaMode"
+                      [checked]="listeningMediaMode() === 'SHARED'"
+                      (change)="setListeningMediaMode('SHARED')"
+                    />
+                    <span
+                      ><strong>One file for all parts</strong
+                      ><small
+                        >Use one continuous audio or video file across the four Listening
+                        parts.</small
+                      ></span
+                    >
+                  </label>
+                  <label [class.selected]="listeningMediaMode() === 'PER_PART'">
+                    <input
+                      type="radio"
+                      name="listeningMediaMode"
+                      [checked]="listeningMediaMode() === 'PER_PART'"
+                      (change)="setListeningMediaMode('PER_PART')"
+                    />
+                    <span
+                      ><strong>One file per part</strong
+                      ><small
+                        >Attach a separate audio or video file to each Listening part.</small
+                      ></span
+                    >
+                  </label>
+                </fieldset>
+                <label class="field-label">{{
+                  listeningMediaMode() === 'SHARED'
+                    ? 'Shared Listening file'
+                    : section.title + ' file'
+                }}</label>
+                @for (media of listeningMediaUrls(); track media) {
                   <div class="attachment-row">
-                    <app-audio-player [src]="audio" /><button
+                    <app-audio-player
+                      [src]="media"
+                      [label]="
+                        listeningMediaMode() === 'SHARED'
+                          ? 'Shared Listening media'
+                          : section.title + ' media'
+                      "
+                    /><button
                       class="icon-button"
-                      aria-label="Remove audio"
-                      (click)="removeAudio(audio)"
+                      aria-label="Remove Listening media"
+                      (click)="removeListeningMedia(media)"
                     >
                       <app-icon name="trash" />
                     </button>
                   </div>
                 }
                 <app-file-uploader
-                  accept="audio/*"
-                  label="Upload this part’s audio"
-                  (uploaded)="attachAudio($event)"
+                  accept="audio/*,video/mp4,video/webm,video/quicktime,video/ogg"
+                  [label]="
+                    listeningMediaMode() === 'SHARED'
+                      ? 'Upload one file for all Listening parts'
+                      : 'Upload a file for ' + section.title
+                  "
+                  (uploaded)="attachListeningMedia($event)"
                 />
               }
               @if (
@@ -185,6 +239,19 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
                     (ngModelChange)="setPassageTitle($event)"
                     placeholder="A title for this reading passage"
                   />
+                }
+                @if (section.skill === 'writing') {
+                  <label class="field-label"
+                    >Writing task type
+                    <select
+                      [ngModel]="writingTask()?.taskType || 'OTHER'"
+                      (ngModelChange)="setWritingType($event)"
+                    >
+                      @for (type of writingTypes(); track type[0]) {
+                        <option [value]="type[0]">{{ type[1] }}</option>
+                      }
+                    </select>
+                  </label>
                 }
                 <label class="field-label" for="sectionContent">{{
                   section.skill === 'reading' ? 'Passage text' : 'Task prompt'
@@ -243,13 +310,13 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
                     </div>
                     <div class="form-two-columns">
                       <label
-                        >Answer type<select
-                          [ngModel]="group.type"
-                          (ngModelChange)="setType(group, $event)"
+                        >Question format<select
+                          [ngModel]="formatFor(group)?.code"
+                          (ngModelChange)="setFormat(group, $event)"
                         >
-                          <option value="TEXT">Short text / completion</option>
-                          <option value="SINGLE_CHOICE">Single choice / matching / T-F-NG</option>
-                          <option value="MULTIPLE_CHOICE">Multiple choice</option>
+                          @for (format of formatsFor(section.skill); track format.code) {
+                            <option [value]="format.code">{{ format.label }}</option>
+                          }
                         </select></label
                       ><label
                         >Instructions<input
@@ -258,6 +325,114 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
                           placeholder="e.g. Choose ONE answer."
                       /></label>
                     </div>
+                    <div class="form-two-columns">
+                      <label
+                        >Question layout<select
+                          [ngModel]="group.layout || 'LIST'"
+                          (ngModelChange)="setLayout(group, $event)"
+                        >
+                          <option value="LIST">Question list</option>
+                          @if (group.type !== 'MULTIPLE_CHOICE') {
+                            <option value="INLINE">Text with gaps</option>
+                            <option value="TABLE">Table with gaps</option>
+                            <option value="FLOW_CHART">Flow chart with gaps</option>
+                            <option value="DIAGRAM">Labels on an image</option>
+                          }
+                        </select></label
+                      >
+                      @if (group.type === 'TEXT') {
+                        <label
+                          >Answer word limit (optional)<input
+                            type="number"
+                            min="1"
+                            max="100"
+                            [ngModel]="group.wordLimit"
+                            (ngModelChange)="setWordLimit(group, $event)"
+                        /></label>
+                      }
+                    </div>
+                    @if (group.layout && group.layout !== 'LIST' && group.layout !== 'DIAGRAM') {
+                      <label class="field-label" [for]="'template-' + group._id">{{
+                        group.layout === 'TABLE'
+                          ? 'Table rows (separate columns with |)'
+                          : group.layout === 'FLOW_CHART'
+                            ? 'Flow chart steps (one per line)'
+                            : 'Text with answer gaps'
+                      }}</label>
+                      <p class="small-text muted">
+                        Place each answer number in brackets, for example [{{
+                          group.questions[0]?.numbers?.[0]
+                        }}]. Each answer must appear once.
+                      </p>
+                      <textarea
+                        [id]="'template-' + group._id"
+                        rows="5"
+                        [(ngModel)]="group.template"
+                        (ngModelChange)="dirty = true"
+                      ></textarea>
+                    }
+                    @if (group.layout === 'DIAGRAM') {
+                      <p class="small-text muted">
+                        Upload a map, plan or diagram below. Position each answer using horizontal
+                        and vertical percentages (0–100).
+                      </p>
+                      @for (
+                        position of group.labelPositions;
+                        track position.questionId;
+                        let p = $index
+                      ) {
+                        <div class="form-two-columns">
+                          <label
+                            >Answer {{ group.questions[p]?.numbers?.[0] }} — horizontal %<input
+                              type="number"
+                              min="0"
+                              max="100"
+                              [(ngModel)]="position.x"
+                              (ngModelChange)="dirty = true"
+                          /></label>
+                          <label
+                            >Vertical %<input
+                              type="number"
+                              min="0"
+                              max="100"
+                              [(ngModel)]="position.y"
+                              (ngModelChange)="dirty = true"
+                          /></label>
+                        </div>
+                      }
+                    }
+                    @if (formatFor(group)?.sharedOptions) {
+                      <label class="field-label">Shared answer choices</label>
+                      <p class="small-text muted">
+                        These choices are available for every question in this group and may be
+                        reused.
+                      </p>
+                      @for (option of group.options; track option.id) {
+                        <div class="editor-question-heading">
+                          <input
+                            aria-label="Shared option label"
+                            [(ngModel)]="option.label"
+                            (ngModelChange)="dirty = true"
+                          />
+                          <input
+                            aria-label="Shared option text"
+                            [(ngModel)]="option.text"
+                            (ngModelChange)="dirty = true"
+                            placeholder="Answer choice"
+                          />
+                          <button
+                            class="icon-button"
+                            aria-label="Remove shared option"
+                            (click)="removeSharedOption(group, option.id)"
+                          >
+                            <app-icon name="close" />
+                          </button>
+                        </div>
+                      }
+                      <button class="text-button" (click)="addSharedOption(group)">
+                        <app-icon name="plus" />Add shared choice
+                      </button>
+                    }
                     <label class="field-label">Shared question text or image</label
                     ><textarea
                       rows="2"
@@ -298,7 +473,11 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
                             <app-icon name="close" />
                           </button>
                         </div>
-                        @if (question.type !== 'TEXT') {
+                        @if (formatFor(group)?.preset) {
+                          <p class="small-text muted">
+                            {{ formatFor(group)?.preset?.join(' / ') }}
+                          </p>
+                        } @else if (question.type !== 'TEXT' && !formatFor(group)?.sharedOptions) {
                           <div class="option-editor">
                             @for (option of question.options; track option.id) {
                               <label
@@ -348,6 +527,10 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
                     <button class="btn btn-secondary btn-small" (click)="addQuestion(group)">
                       <app-icon name="plus" />Add question
                     </button>
+                    <details class="preview-section">
+                      <summary>Preview this question group</summary>
+                      <app-question-group [group]="group" />
+                    </details>
                   </section>
                 }
                 <button class="btn btn-secondary" (click)="addGroup()">
@@ -424,7 +607,31 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
                   alt="Section preview"
                 />
               }
-              @for (question of section.questions; track question._id) {
+              @for (media of section.content.audioUrls; track media) {
+                <app-audio-player [src]="media" label="Listening media preview" />
+              }
+              @for (group of section.groups; track group._id) {
+                <h3>{{ formatFor(group)?.label }}</h3>
+                <p>{{ group.instructions }}</p>
+                <p>{{ group.content.text }}</p>
+                @for (
+                  image of group.layout === 'DIAGRAM'
+                    ? group.content.imageUrls.slice(1)
+                    : group.content.imageUrls;
+                  track image
+                ) {
+                  <img
+                    class="question-image"
+                    [src]="image | mediaUrl | async"
+                    alt="Question group preview"
+                  />
+                }
+                <app-question-group [group]="group" [readonly]="true" />
+              }
+              @for (
+                question of section.groups.length ? [] : section.questions;
+                track question._id
+              ) {
                 <p>
                   <strong>{{ question.numbers.join('–') }}.</strong>
                   {{ question.content.text || 'See the attached question image' }}
@@ -440,8 +647,8 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
           ><span class="eyebrow">READY TO MAKE A DIFFERENCE?</span>
           <h2>Your next practice is ready.</h2>
           <p>
-            Publish <strong>{{ exam.title }}</strong> to make it available<br />to every student in
-            your classroom.
+            Publish <strong>{{ exam.title }}</strong> to enable private exam links.<br />Export one
+            link for each learner session from your exam list.
           </p>
           <div class="skill-list">
             @for (skill of skills(); track skill) {
@@ -449,8 +656,8 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
             }
           </div>
           <div class="info-note">
-            <app-icon name="help" />Students can start right away. Once they begin, edit a copy to
-            preserve their work.
+            <app-icon name="help" />After publishing, export a link from the exam list for each
+            learner session. Edit a copy to preserve existing work.
           </div>
           <button class="btn btn-primary btn-large" [disabled]="saving()" (click)="save(true)">
             {{ saving() ? 'Publishing…' : 'Publish exam' }}<app-icon name="arrow" /></button
@@ -462,7 +669,7 @@ import { enableSkill, emptyExam, newGroup, renumber } from './exam-factory';
           ><app-icon name="lock" />{{
             step() === 3
               ? 'You’re in control of when your exam goes live.'
-              : 'Your students won’t see this until you publish.'
+              : 'Only learners with an exported link can open this exam.'
           }}</span
         >
         <div>
@@ -508,6 +715,24 @@ export class ExamEditor {
   step = signal(0);
   active = signal(0);
   saving = signal(false);
+  formatFor = questionFormat;
+  formatsFor(skill: Skill) {
+    return QUESTION_FORMATS.filter((format) => format.skills.includes(skill));
+  }
+  writingTask() {
+    const id = this.current()?.id;
+    return [this.exam.writing?.task1, this.exam.writing?.task2].find((task) => task?._id === id);
+  }
+  writingTypes() {
+    return this.current()?.id === this.exam.writing?.task1?._id
+      ? WRITING_TASK_TYPES.task1
+      : WRITING_TASK_TYPES.task2;
+  }
+  setWritingType(type: string) {
+    const task = this.writingTask();
+    if (task) task.taskType = type;
+    this.dirty = true;
+  }
   constructor() {
     const id = this.route.snapshot.paramMap.get('id');
     const existing = this.data.exams().find((exam) => exam._id === id);
@@ -595,28 +820,109 @@ export class ExamEditor {
       type: group.type,
       options: [],
     };
-    if (group.type !== 'TEXT') {
+    if (
+      group.type !== 'TEXT' &&
+      !questionFormat(group)?.sharedOptions &&
+      !questionFormat(group)?.preset
+    ) {
       question.options = ['A', 'B', 'C'].map((label) => ({ id: newId(), label, text: '' }));
       if (group.type === 'MULTIPLE_CHOICE') question.requiredSelections = 2;
     }
+    // Give a new question a unique old number so existing template slots remain stable.
+    question.numbers = [Math.max(0, ...group.questions.flatMap((q) => q.numbers)) + 1];
     group.questions.push(question);
     this.renumber();
+    if (group.layout === 'DIAGRAM') this.syncPositions(group);
+    else if (group.layout && group.layout !== 'LIST')
+      group.template = `${group.template || ''}\n[${question.numbers[0]}]`.trim();
     this.dirty = true;
   }
   removeQuestion(group: QuestionGroup, question: Question) {
+    group.template = (group.template ?? '').replace(/\[(\d+)\]/g, (token, number) =>
+      question.numbers.includes(Number(number)) ? '____' : token,
+    );
+    group.labelPositions = group.labelPositions?.filter((p) => p.questionId !== question._id);
     group.questions.splice(group.questions.indexOf(question), 1);
     this.renumber();
     this.dirty = true;
   }
-  setType(group: QuestionGroup, type: QuestionType) {
+  setFormat(group: QuestionGroup, code: string) {
+    const format = QUESTION_FORMATS.find(
+      (item) => item.code === code && item.skills.includes(this.current()!.skill),
+    );
+    if (!format) return;
+    const type = format.type;
     group.type = type;
+    group.formatCode = code;
+    group.formatVersion = undefined;
+    group.options = format.preset
+      ? presetOptions(group)
+      : format.sharedOptions
+        ? ['A', 'B', 'C'].map((label) => ({ id: newId(), label, text: '' }))
+        : [];
+    group.wordLimit = type === 'TEXT' ? 2 : undefined;
+    group.instructions = format.preset
+      ? `Choose ${format.preset.join(', ')}.`
+      : type === 'TEXT'
+        ? 'Write NO MORE THAN 2 WORDS for each answer.'
+        : type === 'MULTIPLE_CHOICE'
+          ? 'Choose TWO answers.'
+          : 'Choose ONE answer for each question.';
     for (const question of group.questions) {
       question.type = type;
       question.options =
-        type === 'TEXT' ? [] : ['A', 'B', 'C'].map((label) => ({ id: newId(), label, text: '' }));
+        type === 'TEXT' || format.sharedOptions || format.preset
+          ? []
+          : ['A', 'B', 'C'].map((label) => ({ id: newId(), label, text: '' }));
       question.requiredSelections = type === 'MULTIPLE_CHOICE' ? 2 : undefined;
     }
     this.renumber();
+    this.setLayout(group, format.layout ?? 'LIST');
+    this.dirty = true;
+  }
+  setLayout(group: QuestionGroup, layout: NonNullable<QuestionGroup['layout']>) {
+    group.layout = group.type === 'MULTIPLE_CHOICE' ? 'LIST' : layout;
+    if (layout === 'DIAGRAM') this.syncPositions(group);
+    else if (layout !== 'LIST') {
+      group.template ||= group.questions
+        .map(
+          (question) =>
+            `${question.content.text || 'Answer'} ${layout === 'TABLE' ? '| ' : ''}[${question.numbers[0]}]`,
+        )
+        .join('\n');
+    }
+    this.dirty = true;
+  }
+  syncPositions(group: QuestionGroup) {
+    group.labelPositions = group.questions.map(
+      (question, index) =>
+        group.labelPositions?.find((p) => p.questionId === question._id) ?? {
+          questionId: question._id,
+          x: 50,
+          y: Math.min(90, 10 + index * 15),
+        },
+    );
+  }
+  addSharedOption(group: QuestionGroup) {
+    group.options ??= [];
+    group.options.push({
+      id: newId(),
+      label: String.fromCharCode(65 + group.options.length),
+      text: '',
+    });
+    this.dirty = true;
+  }
+  setWordLimit(group: QuestionGroup, value: number | null) {
+    group.wordLimit = value ?? undefined;
+    if (/^Write NO MORE THAN \d+ WORDS for each answer\.$/.test(group.instructions)) {
+      group.instructions = value
+        ? `Write NO MORE THAN ${value} WORDS for each answer.`
+        : 'Write your answer for each question.';
+    }
+    this.dirty = true;
+  }
+  removeSharedOption(group: QuestionGroup, id: string) {
+    group.options = group.options?.filter((option) => option.id !== id);
     this.dirty = true;
   }
   addOption(question: Question) {
@@ -632,17 +938,28 @@ export class ExamEditor {
     question.options.forEach((option, index) => (option.label = String.fromCharCode(65 + index)));
     this.dirty = true;
   }
-  partAudios() {
-    return (
-      this.exam.listening?.parts.find((part) => part._id === this.current()?.id)?.audioUrls ?? []
-    );
+  listeningMediaMode() {
+    const listening = this.exam.listening;
+    return listening?.mediaMode ?? (listening?.audioUrls.length ? 'SHARED' : 'PER_PART');
   }
-  attachAudio(url: string) {
-    this.partAudios().push(url);
+  setListeningMediaMode(mode: 'SHARED' | 'PER_PART') {
+    if (this.exam.listening) this.exam.listening.mediaMode = mode;
     this.dirty = true;
   }
-  removeAudio(url: string) {
-    const list = this.partAudios();
+  listeningMediaUrls() {
+    if (!this.exam.listening) return [];
+    if (this.listeningMediaMode() === 'SHARED') return this.exam.listening.audioUrls;
+    return (
+      this.exam.listening.parts.find((part) => part._id === this.current()?.id)?.audioUrls ?? []
+    );
+  }
+  attachListeningMedia(url: string) {
+    const list = this.listeningMediaUrls();
+    list.splice(0, list.length, url);
+    this.dirty = true;
+  }
+  removeListeningMedia(url: string) {
+    const list = this.listeningMediaUrls();
     list.splice(list.indexOf(url), 1);
     this.dirty = true;
   }

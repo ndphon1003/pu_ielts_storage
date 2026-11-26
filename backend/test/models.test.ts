@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Types } from 'mongoose';
-import { AttemptModel, CommonModel, ExamFormatModel, ExamModel, QuestionFormatModel, UserModel } from '../src/models/index.js';
+import { AttemptModel, CommonModel, ExamFormatModel, ExamModel, QuestionFormatModel } from '../src/models/index.js';
 import { assertAnswerMapping, getExamQuestions } from '../src/models/validation/answer-mapping.js';
 import { academicFormat, questionFormats } from '../src/seeds/common.seed.js';
 import { academicV1 } from './fixtures/academic-v1.js';
@@ -28,26 +28,16 @@ test('format validation rejects conflicting question counts and reversed timing 
   await assert.rejects(reversed.validate(), /Maximum duration/);
 });
 
-test('models use exactly four collections and common discriminators share a collection', () => {
-  assert.deepEqual([UserModel, CommonModel, ExamModel, AttemptModel].map(model => model.collection.name), ['users', 'common', 'exams', 'attempts']);
+test('models use three collections and common discriminators share a collection', () => {
+  assert.deepEqual([CommonModel, ExamModel, AttemptModel].map(model => model.collection.name), ['common', 'exams', 'attempts']);
   assert.equal(ExamFormatModel.collection.name, 'common');
   assert.equal(QuestionFormatModel.collection.name, 'common');
 });
 
-test('users normalize email, default to STUDENT, and omit the password hash from JSON', async () => {
-  const user = new UserModel({ fullName: 'Student', email: ' Student@Example.com ', passwordHash: 'already-hashed-value' });
-  await user.validate();
-  assert.equal(user.email, 'student@example.com');
-  assert.equal(user.role, 'STUDENT');
-  assert.equal('passwordHash' in user.toJSON(), false);
-  user.set('role', 'ADMIN');
-  await assert.rejects(user.validate(), /role/);
-});
-
 test('all default common formats validate without a running database', async () => {
   await new ExamFormatModel(academicFormat).validate();
-  for (const { code, ...config } of questionFormats) {
-    await new QuestionFormatModel({ code, name: code, config }).validate();
+  for (const { code, version = 1, ...config } of questionFormats) {
+    await new QuestionFormatModel({ code, version, name: code, config }).validate();
   }
   await assert.rejects(new CommonModel({ code: 'UNKNOWN', name: 'Invalid' }).validate(), /type/);
   await assert.rejects(new QuestionFormatModel({ code: 'INVALID', name: 'Invalid', config: { allowedSkills: [], answerType: 'TEXT' } }).validate(), /skill/i);
@@ -86,7 +76,7 @@ test('duplicate question IDs and overlapping question numbers are rejected', asy
 });
 
 test('attempt maps serialize as keyed JSON objects and do not duplicate the exam structure', async () => {
-  const attempt = new AttemptModel({ examId: new Types.ObjectId(), studentId: new Types.ObjectId(), answers: { reading: { rq_01: { text: 'library' } } } });
+  const attempt = new AttemptModel({ examId: new Types.ObjectId(), status: 'IN_PROGRESS', startedAt: new Date(), learner: { fullName: 'Learner', email: 'learner@example.test' }, answers: { reading: { rq_01: { text: 'library' } } } });
   await attempt.validate();
   const json = JSON.parse(JSON.stringify(attempt));
   assert.deepEqual(json.answers.reading, { rq_01: { text: 'library' } });
@@ -94,7 +84,7 @@ test('attempt maps serialize as keyed JSON objects and do not duplicate the exam
 });
 
 test('ambiguous answers and invalid grading lifecycle are rejected', async () => {
-  const attempt = new AttemptModel({ examId: new Types.ObjectId(), studentId: new Types.ObjectId(), answers: { reading: { rq_01: { text: 'A', selectedOptionIds: ['a'] } } } });
+  const attempt = new AttemptModel({ examId: new Types.ObjectId(), status: 'IN_PROGRESS', startedAt: new Date(), learner: { fullName: 'Learner', email: 'learner@example.test' }, answers: { reading: { rq_01: { text: 'A', selectedOptionIds: ['a'] } } } });
   await assert.rejects(attempt.validate(), /exactly one/);
   attempt.answers!.reading.clear();
   attempt.status = 'SUBMITTED';

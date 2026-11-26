@@ -3,7 +3,7 @@ import { AsyncPipe, DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PracticeService } from '../../core/services/practice.service';
-import { AuthService } from '../../core/services/auth.service';
+import { GuestSessionService } from '../../core/services/guest-session.service';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { MediaUrlPipe } from '../../core/services/media.service';
 import {
@@ -19,6 +19,7 @@ import { Icon } from '../../shared/ui/icon';
 import { StatusBadge } from '../../shared/ui/badges';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { AudioPlayer } from '../../shared/components/media-components';
+import { QuestionGroupRenderer } from '../../shared/components/question-group-renderer';
 @Component({
   selector: 'app-attempt-detail',
   imports: [
@@ -33,10 +34,11 @@ import { AudioPlayer } from '../../shared/components/media-components';
     StatusBadge,
     EmptyState,
     AudioPlayer,
+    QuestionGroupRenderer,
   ],
   template: ` @if (attempt(); as item) {
-      <a class="back-link" [routerLink]="teacher ? '/teacher/attempts' : '/student/attempts'"
-        ><app-icon name="back" />Back to {{ teacher ? 'student attempts' : 'my attempts' }}</a
+      <a class="back-link" [routerLink]="teacher ? '/teacher/attempts' : '/'"
+        ><app-icon name="back" />Back to {{ teacher ? 'learner sessions' : 'home' }}</a
       >
       <div class="page-heading">
         <div>
@@ -75,6 +77,8 @@ import { AudioPlayer } from '../../shared/components/media-components';
             <span class="avatar large">{{ student()?.fullName?.slice(0, 1) }}</span>
             <h3>{{ student()?.fullName }}</h3>
             <p>{{ student()?.email }}</p>
+            <p>{{ student()?.phone }}</p>
+            <p>{{ student()?.className }}</p>
             <div class="info-divider"></div>
             <small>SUBMITTED ON</small
             ><strong>{{
@@ -99,16 +103,22 @@ import { AudioPlayer } from '../../shared/components/media-components';
               </button>
             }
           </nav>
-          @if (!teacher && exam()?.status === 'PUBLISHED') {
-            <button class="btn btn-secondary full-width" (click)="retry()">
-              Practise again<app-icon name="arrow" />
+          @if (!teacher) {
+            <button class="btn btn-secondary full-width" (click)="refresh()">
+              Refresh feedback
             </button>
+            <p class="muted">For another attempt, ask your teacher for a new exam link.</p>
           }
         </aside>
         <div class="review-content">
-          @if (teacher && item.status === 'IN_PROGRESS') {
+          @if (teacher && (item.status === 'IN_PROGRESS' || item.status === 'INVITED')) {
             <p class="info-note">
-              This student is still working. Grading becomes available after submission.
+              {{
+                item.status === 'INVITED'
+                  ? 'This invitation has not been started.'
+                  : 'This learner is still working.'
+              }}
+              Grading becomes available after submission.
             </p>
           }
           @if (canGrade || released) {
@@ -178,7 +188,12 @@ import { AudioPlayer } from '../../shared/components/media-components';
                 @for (group of section.groups; track group._id) {
                   <p>{{ group.instructions }}</p>
                   <p class="passage-text">{{ group.content.text }}</p>
-                  @for (image of group.content.imageUrls; track image) {
+                  @for (
+                    image of group.layout === 'DIAGRAM'
+                      ? group.content.imageUrls.slice(1)
+                      : group.content.imageUrls;
+                    track image
+                  ) {
                     <img
                       class="question-image"
                       [src]="image | mediaUrl | async"
@@ -188,6 +203,11 @@ import { AudioPlayer } from '../../shared/components/media-components';
                   @for (audio of group.content.audioUrls; track audio) {
                     <app-audio-player [src]="audio" label="Question group recording" />
                   }
+                  <app-question-group
+                    [group]="group"
+                    [answers]="item.answers[active()]"
+                    [readonly]="true"
+                  />
                 }
               </details>
             }
@@ -303,23 +323,14 @@ export class AttemptDetail {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   data = inject(PracticeService);
-  auth = inject(AuthService);
+  private guest = inject(GuestSessionService);
   private feedback = inject(FeedbackService);
   private id = this.route.snapshot.paramMap.get('id')!;
   active = signal<Skill>('listening');
   saving = signal(false);
-  attempt = computed(() =>
-    this.data
-      .attempts()
-      .find(
-        (attempt) =>
-          attempt._id === this.id && (this.teacher || attempt.studentId === this.auth.user()?._id),
-      ),
-  );
+  attempt = computed(() => this.data.attempts().find((attempt) => attempt._id === this.id));
   exam = computed(() => this.data.exams().find((exam) => exam._id === this.attempt()?.examId));
-  student = computed(() =>
-    this.data.users().find((user) => user._id === this.attempt()?.studentId),
-  );
+  student = computed(() => this.attempt()?.learner);
   skills = computed(() => (this.exam() ? examSkills(this.exam()!) : []));
   sections = computed(() =>
     this.exam()
@@ -333,10 +344,10 @@ export class AttemptDetail {
     this.active.set(this.skills()[0] ?? 'listening');
   }
   get teacher() {
-    return this.auth.user()?.role === 'TEACHER';
+    return this.route.snapshot.pathFromRoot.some((route) => route.data['teacher']);
   }
   get canGrade() {
-    return this.teacher && this.attempt()?.status !== 'IN_PROGRESS';
+    return this.teacher && ['SUBMITTED', 'GRADED'].includes(this.attempt()?.status ?? '');
   }
   get released() {
     return !!this.attempt()?.grading.releasedAt;
@@ -412,12 +423,11 @@ export class AttemptDetail {
       event.returnValue = '';
     }
   }
-  async retry() {
-    try {
-      const attempt = await this.data.startAttempt(this.exam()!._id, this.auth.user()!._id);
-      await this.router.navigate(['/student/attempt', attempt._id]);
-    } catch (error) {
-      this.feedback.notify((error as Error).message, true);
-    }
+  async refresh() {
+    if (!(await this.guest.restore(this.id)))
+      this.feedback.notify(
+        'This session is unavailable. Open the original link in the same browser.',
+        true,
+      );
   }
 }
