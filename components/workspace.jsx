@@ -8,7 +8,7 @@ import {ConfirmDialog} from '../app/teacher/teacher-provider';
 
 export default function Workspace({id,preview=false}){
  const [exam,setExam]=useState(null),[answers,setAnswers]=useState(emptyAnswers),[elapsed,setElapsed]=useState(0),[active,setActive]=useState(0),[saving,setSaving]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null),[nav,setNav]=useState(false);
- const state=useRef({answers:emptyAnswers(),elapsed:0,version:0,saved:0,submitted:false,token:null,ready:false}),queue=useRef(Promise.resolve(true)),debounce=useRef(null),pending=useRef(false),alive=useRef(true);
+ const state=useRef({answers:emptyAnswers(),elapsed:0,version:0,saved:0,submitted:false,submitting:false,token:null,ready:false}),queue=useRef(Promise.resolve(true)),debounce=useRef(null),pending=useRef(false),alive=useRef(true);
  const lock=useMemo(()=>({acquire(){if(pending.current)return false;pending.current=true;return true;},release(){pending.current=false;}}),[]);
  useEffect(()=>{
   alive.current=true;const controller=new AbortController();let timer;
@@ -28,19 +28,19 @@ export default function Workspace({id,preview=false}){
  const total=sections.reduce((n,s)=>n+s.questions.length,0),answered=sections.reduce((n,s)=>n+s.questions.filter(q=>hasAnswer(answers[s.skill]?.[q._id])).length,0);
  function save(show=false){
   clearTimeout(debounce.current);if(preview||!state.current.ready||state.current.submitted)return Promise.resolve(true);
-  const job=async()=>{if(state.current.submitted)return true;const {answers,elapsed,version,token}=state.current;setSaving(true);
+  const job=async()=>{if(state.current.submitted||state.current.submitting)return true;const {answers,elapsed,version,token}=state.current;setSaving(true);
    try{await request('/attempts/'+encodeURIComponent(id)+'/progress',{method:'PUT',token,body:{answers,elapsedSeconds:elapsed}});state.current.saved=version;setDirty(state.current.version!==version);if(show)setNotice('Progress saved. You can pick up right here next time.');return true;}
    catch(cause){setError(cause.message);return false;}finally{setSaving(false);}
   };
   queue.current=queue.current.then(job,job);return queue.current;
  }
- function update(questionId,answer){const skill=section.skill;const next={...state.current.answers,[skill]:{...state.current.answers[skill],[questionId]:answer}};state.current.answers=next;setAnswers(next);
+ function update(questionId,answer){if(state.current.submitted||state.current.submitting)return;const skill=section.skill;const next={...state.current.answers,[skill]:{...state.current.answers[skill],[questionId]:answer}};state.current.answers=next;setAnswers(next);
   if(!preview){state.current.version++;setDirty(true);clearTimeout(debounce.current);debounce.current=setTimeout(()=>save(false),900);}
  }
  const ready=()=>{if(pending.current){setError('Stop your recording and wait for it to save before leaving this section.');return false;}return true;};
  async function go(index){if(index<0||index>=sections.length||!ready())return;if(await save()){setActive(index);setNav(false);window.scrollTo({top:0,behavior:'smooth'});}}
  async function leave(e){e.preventDefault();if(!ready())return;if(await save())window.location.assign(preview?'/teacher/exams':'/');}
- async function submit(){if(!ready())return;setConfirm(null);clearTimeout(debounce.current);await queue.current;setSaving(true);try{const s=state.current;await request('/attempts/'+encodeURIComponent(id)+'/submit',{method:'POST',token:s.token,body:{answers:s.answers,elapsedSeconds:s.elapsed}});s.submitted=true;s.saved=s.version;setDirty(false);window.location.replace('/session/'+encodeURIComponent(id)+'/results');}catch(cause){setError(cause.message);}finally{setSaving(false);}}
+ async function submit(){if(!ready()||state.current.submitting)return;state.current.submitting=true;setConfirm(null);clearTimeout(debounce.current);setSaving(true);await queue.current;setSaving(true);try{const s=state.current;await request('/attempts/'+encodeURIComponent(id)+'/submit',{method:'POST',token:s.token,body:{answers:s.answers,elapsedSeconds:s.elapsed}});s.submitted=true;s.saved=s.version;setDirty(false);window.location.replace('/session/'+encodeURIComponent(id)+'/results');}catch(cause){setError(cause.message);}finally{state.current.submitting=false;setSaving(false);}}
  if(!exam)return <main className="public-home"><section className="card"><p role={error?'alert':'status'}>{error||'Opening your practice…'}</p></section></main>;
  const clock=[Math.floor(elapsed/3600),Math.floor(elapsed/60)%60,elapsed%60].map(n=>String(n).padStart(2,'0')).join(':');
  return <MediaTokenContext.Provider value={state.current.token}><div className="practice-shell"><header className="practice-header"><a href={preview?'/teacher/exams':'/'} onClick={leave}>{preview?'Back to exams':'Back to home'}</a><strong>{exam.title}</strong><span>{saving?'Saving…':dirty?'Unsaved changes':preview?'Preview mode':'All changes saved'}</span><span>{clock}</span><button onClick={()=>setNav(!nav)} aria-label="Toggle exam navigation">☰</button></header>

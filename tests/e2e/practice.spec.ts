@@ -286,6 +286,7 @@ test('one link requires learner details, persists an answer and cannot be reused
   const id = await enterGuest(page, url);
   await page.getByRole('textbox', { name: 'Answer 1', exact: true }).fill('nine');
   await page.getByRole('button', { name: 'Save progress', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Progress saved');
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Answer 1', exact: true })).toHaveValue('nine');
   await page.goto(url);
@@ -344,6 +345,7 @@ test('submission and private teacher grading remain per session until result pub
     .getByPlaceholder('Share your overall feedback…')
     .fill('Good structure. Keep developing your examples.');
   await page.getByRole('button', { name: 'Save grading', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Grading saved');
   await page.goto('/session/' + id + '/results');
   await expect(
     page.getByText('Good structure. Keep developing your examples.', { exact: true }),
@@ -355,6 +357,7 @@ test('submission and private teacher grading remain per session until result pub
     .getByRole('dialog')
     .getByRole('button', { name: 'Publish result', exact: true })
     .click();
+  await expect(page.getByRole('status')).toContainText('Results published');
   await page.goto('/session/' + id + '/results');
   await expect(
     page.getByText('Good structure. Keep developing your examples.', { exact: true }),
@@ -456,7 +459,7 @@ test('Speaking Part 2 guest session prepares for 60 seconds and stops recording 
   page,
   context,
 }) => {
-  await context.grantPermissions(['microphone'], { origin: 'http://127.0.0.1:8000' });
+  await context.grantPermissions(['microphone'], { origin: 'http://127.0.0.1:8100' });
   await startGuest(page, 'Speaking practice');
   await page.getByRole('button', { name: 'Next section' }).click();
   await page.clock.install();
