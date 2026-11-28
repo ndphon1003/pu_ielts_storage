@@ -58,8 +58,10 @@ jobs:
           grep -q 'Practice IELTS' /tmp/home.html
           curl -fsS http://127.0.0.1:8000/login > /tmp/login.html
           grep -q 'Teacher login' /tmp/login.html
-          curl -fsS http://127.0.0.1:8000/teacher/dashboard > /tmp/legacy.html
+          curl -fsS http://127.0.0.1:8000/teacher/exams/new > /tmp/legacy.html
           grep -q '<app-root' /tmp/legacy.html
+          curl -fsS http://127.0.0.1:8000/teacher/dashboard > /tmp/dashboard.html
+          grep -q 'Loading your workspace' /tmp/dashboard.html
           curl -fsS http://127.0.0.1:8000/images/study-illustration.svg >/tmp/image.svg
           curl -fsS -H 'Content-Type: application/json' -d '{"login":"ci-teacher","password":"ci-only-password"}' http://127.0.0.1:8000/api/v1/auth/login > /tmp/auth.json
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const body=JSON.parse(readFileSync("/tmp/auth.json","utf8")); if(typeof body.accessToken!=="string") process.exit(1);'

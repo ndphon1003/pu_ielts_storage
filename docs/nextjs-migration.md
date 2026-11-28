@@ -1,10 +1,10 @@
-# Next.js migration — phase 1 (draft)
+# Next.js migration — phase 2 (draft)
 
 This branch is a transitional implementation, not a completed migration or production-ready release.
 
 ## Current changes
 
-- Next.js App Router owns the landing and teacher login pages.
+- Next.js App Router owns the landing, teacher login, dashboard, exam list, attempt list, invitation claim and session-unavailable pages.
 - The Next login calls the existing API and preserves the teacher token key and remember-me behavior.
 - One Node HTTP server listens on one port. Existing Express API routes and Angular CSR pages run within that same process, with no second HTTP listener. Existing upload streaming is retained.
 - MongoDB schema, collection names, migration logic, existing API contracts, and legacy test suites are unchanged.
@@ -34,8 +34,8 @@ Do not use a free Render service for real student recordings or exam uploads unt
 
 ## Remaining migration / acceptance gates
 
-1. Convert the teacher dashboard, exam list, exam editor, preview, attempt list and grading detail to React.
-2. Convert invitation claim, unavailable state, learner workspace, result page, timer, navigation, and media recording components to React. Preserve reload/resume, access restrictions and unsaved-work protection.
+1. Convert the exam editor, preview and grading detail to React.
+2. Convert learner workspace, result page, timer, navigation, and media recording components to React. Preserve reload/resume, access restrictions and unsaved-work protection.
 3. Convert all supported question layouts, answer mapping, media controls, format validation and accessibility; keep existing 27-format catalog and database compatibility.
 4. Port API endpoints and authentication to native Next Route Handlers while retaining server-only services/models and MongoDB initialization. Preserve request body limits, status codes, token checks, range requests and streaming.
 5. Move media to durable private storage with authorized access; migrate old references without losing recordings.

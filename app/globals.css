@@ -30,3 +30,43 @@ input:not([type=checkbox]) { width: 100%; padding: .8rem; border: 1px solid #9ca
 .login-submit { width: 100%; }
 :focus-visible { outline: 2px solid #235e47; outline-offset: 3px; }
 @media (max-width: 720px) { .auth-layout { grid-template-columns: 1fr; } .auth-story { display: none; } .auth-form-side { min-height: 100vh; } }
+
+.teacher-shell { display:grid; grid-template-columns: 15rem minmax(0,1fr); min-height:100vh; }
+.teacher-sidebar { background:#e4f0e7; display:flex; flex-direction:column; gap:2rem; padding:2rem 1.25rem; }
+.teacher-sidebar .brand { margin:0; }
+.teacher-sidebar nav { display:grid; gap:.4rem; }
+.teacher-sidebar nav a { padding:.85rem; border-radius:.5rem; text-decoration:none; }
+.teacher-sidebar nav a[aria-current=page] {background:#235e47;color:white;}
+.teacher-sidebar > button {margin-top:auto;align-self:start;}
+.teacher-main {min-width:0;}
+.teacher-topbar {padding:1rem 2rem;background:white;border-bottom:1px solid #dce8df;display:flex;align-items:center;gap:1rem;}
+.teacher-topbar strong {margin-left:auto;}
+.teacher-content {padding:clamp(1rem,3vw,2.5rem);}
+.page-heading {display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:1rem;}
+.session-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.5rem;}
+.session-stats a {text-decoration:none;display:grid;gap:.4rem;}
+.session-stats strong {font-size:2rem;}
+.table-wrap {overflow-x:auto;padding:1.25rem;}
+table {width:100%;border-collapse:collapse;text-align:left;}
+th,td {padding:.85rem .65rem;border-bottom:1px solid #dce8df;vertical-align:middle;}
+th {font-size:.8rem;white-space:nowrap;}
+td small {display:block;color:#53685e;}
+.actions {display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;}
+.actions button:not(.btn),.tabs button,.mobile-menu {background:white;border:1px solid #9caea3;border-radius:.45rem;padding:.55rem .7rem;color:inherit;font:inherit;cursor:pointer;}
+.actions .btn {padding:.55rem .7rem;font-size:.9rem;white-space:nowrap;}
+.tabs {display:flex;gap:.35rem;flex-wrap:wrap;}
+.tabs button[aria-pressed=true] {background:#235e47;color:white;}
+.filter-toolbar {display:flex;gap:.75rem;flex-wrap:wrap;margin:1.2rem 0;align-items:center;}
+.filter-toolbar input {width:auto;flex:1;min-width:12rem;}
+select {font:inherit;border:1px solid #9caea3;border-radius:.5rem;padding:.8rem;color:inherit;background:white;}
+.share-link-panel {margin:1rem 0;}
+.share-link-panel input {margin:.6rem 0;}
+.status-pill {display:inline-block;font-size:.75rem;font-weight:650;padding:.3rem .6rem;border-radius:1rem;background:#edf1ee;white-space:nowrap;}
+.status-published,.status-graded {background:#d5ebdc;color:#235e47;}
+.status-submitted,.status-in_progress {background:#fff0cf;color:#76510a;}
+.status-revoked {background:#f7e1e1;color:#9b2929;}
+.notice {padding:.75rem 1rem;background:#e4f0e7;border-radius:.5rem;}
+.dialog-shade {position:fixed;inset:0;background:#0006;display:grid;place-items:center;padding:1rem;z-index:10;}
+.confirm-dialog {max-width:30rem;}
+.mobile-menu {display:none;}
+@media (max-width: 720px) {.teacher-shell{display:block;}.teacher-sidebar{display:none;}.teacher-sidebar.is-open{display:flex;position:fixed;inset:0 auto 0 0;z-index:5;width:15rem;}.mobile-menu{display:inline-block;}.teacher-topbar{padding:1rem;position:relative;z-index:6;}.session-stats{grid-template-columns:1fr;}.teacher-content{padding:1rem;}.table-wrap{padding:.75rem;}}

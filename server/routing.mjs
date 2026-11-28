@@ -1,15 +1,13 @@
 export function isApiPath(path, prefix = '/api/v1') {
   return path === prefix || path.startsWith(prefix + '/');
 }
-
 export function isNextPath(path) {
-  return path === '/' || path === '/login' || path === '/login/' || path === '/_next' || path.startsWith('/_next/');
+  const clean = path.replace(/\/$/, '') || '/';
+  return ['/', '/login', '/teacher', '/teacher/dashboard', '/teacher/exams', '/teacher/attempts', '/session-unavailable', '/_next'].includes(clean) || path.startsWith('/_next/') || /^\/join\/[^/]+\/?$/.test(path);
 }
-
 export function isLegacyPage(path) {
-  return /^\/(?:teacher(?:\/.*)?|join\/[^/]+\/?|session\/[^/]+(?:\/results)?\/?|session-unavailable\/?)$/.test(path);
+  return !isNextPath(path) && /^\/(?:teacher(?:\/.*)?|session\/[^/]+(?:\/results)?\/?)$/.test(path);
 }
-
 export function teacherReturnPath(requested, origin) {
   const fallback = '/teacher/dashboard';
   if (typeof requested !== 'string' || !requested.startsWith('/teacher/')) return fallback;
@@ -17,7 +15,5 @@ export function teacherReturnPath(requested, origin) {
     const target = new URL(requested, origin);
     if (target.origin !== origin || !target.pathname.startsWith('/teacher/')) return fallback;
     return target.pathname + target.search + target.hash;
-  } catch {
-    return fallback;
-  }
+  } catch { return fallback; }
 }
