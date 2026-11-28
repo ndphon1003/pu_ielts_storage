@@ -1,10 +1,12 @@
 'use client';
-import {useEffect,useState,useRef} from 'react';
+import {createContext,useContext,useEffect,useState,useRef} from 'react';
 import {resolveMedia,uploadMedia} from '../lib/media.mjs';
 
+export const MediaTokenContext=createContext(null);
 function useMedia(value){
- const [url,setUrl]=useState(value?.startsWith('media:')?'':value??'');
- useEffect(()=>{let active=true;let blob='';resolveMedia(value).then(next=>{if(next.startsWith('blob:')&&value?.startsWith('media:'))blob=next;if(active)setUrl(next);else if(blob)URL.revokeObjectURL(blob);});return()=>{active=false;if(blob)URL.revokeObjectURL(blob);};},[value]);
+ const token=useContext(MediaTokenContext);
+ const [url,setUrl]=useState('');
+ useEffect(()=>{let active=true;let blob='';resolveMedia(value,token).then(next=>{if(next.startsWith('blob:')&&value?.startsWith('media:'))blob=next;if(active)setUrl(next);else if(blob)URL.revokeObjectURL(blob);}).catch(()=>{if(active)setUrl('');});return()=>{active=false;if(blob)URL.revokeObjectURL(blob);};},[value,token]);
  return url;
 }
 export function MediaImage({src,alt='Question illustration',...props}){const url=useMedia(src);return url?<img src={url} alt={alt} className="question-image" {...props}/>:null;}

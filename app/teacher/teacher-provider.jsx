@@ -12,7 +12,7 @@ export function dateLabel(value) {
   const date = new Date(value);
   return Number.isNaN(+date) ? '—' : date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
-export function Status({ value }) { return <span className={'status-pill status-' + String(value).toLowerCase()}>{String(value).replaceAll('_', ' ')}</span>; }
+export function Status({ value }) { return <span className={'status-pill status-' + String(value).toLowerCase()}>{String(value).toLowerCase().replaceAll('_',' ').replace(/^./,letter=>letter.toUpperCase())}</span>; }
 export function ConfirmDialog({ confirmation, close, confirm }) {
   useEffect(() => {
     if (!confirmation) return;

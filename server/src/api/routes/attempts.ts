@@ -2,6 +2,7 @@ import { Router } from '../native-router.js';
 import { isValidObjectId } from 'mongoose';
 import { AttemptModel, parseAttemptUpdate, parseGrading, serializeAttempt } from '../../services/attempt.service.js';
 import { requireAuth, requireTeacher } from '../middleware/auth.js';
+import { verifyNewAudioReferences } from '../media-access.js';
 import type { Request, Response } from '../native-router.js';
 
 export const attemptRouter = Router();
@@ -28,6 +29,7 @@ for (const action of ['progress', 'submit'] as const) {
     if (attempt.status !== 'IN_PROGRESS') { response.status(409).json({ error: 'This session can no longer be edited' }); return; }
     try {
       const input = parseAttemptUpdate(request.body);
+      await verifyNewAudioReferences(input.answers, attempt);
       attempt.set({ answers: input.answers, elapsedSeconds: input.elapsedSeconds,
         ...(action === 'submit' ? { status: 'SUBMITTED', submittedAt: new Date() } : {}),
       });

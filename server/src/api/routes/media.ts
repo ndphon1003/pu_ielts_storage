@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, rename, unlink } from 'node:fs/promises';
+import { mkdir, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { storeMedia, managedMedia } from '../media-storage.js';
+import { canAccessMedia, issueMediaTicket } from '../media-access.js';
 import { join } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -26,10 +29,10 @@ mediaRouter.post('/media', requireAuth, async (request, response) => {
   if (!extension) { response.status(415).json({ error: 'Unsupported image, audio, or video type' }); return; }
   if (response.locals.user.role === 'GUEST' && (!mimeType.startsWith('audio/') || response.locals.attempt?.status !== 'IN_PROGRESS')) { response.status(403).json({ error: 'Active learner sessions can upload audio recordings only' }); return; }
   if (!request.raw.body) { response.status(400).json({ error: 'File is empty' }); return; }
-  await mkdir(settings.uploadDirectory, { recursive: true });
+  const staging = settings.mediaStorage === 'r2' ? tmpdir() : settings.uploadDirectory;
+  await mkdir(staging, { recursive: true });
   const fileName = `${randomUUID()}.${extension}`;
-  const finalPath = join(settings.uploadDirectory, fileName);
-  const temporaryPath = join(settings.uploadDirectory, `.${fileName}.upload`);
+  const temporaryPath = join(staging, `.${fileName}.upload`);
   const limit = mimeType.startsWith('video/') ? videoLimit : standardLimit;
   const declaredSize = Number(request.header('content-length'));
   if (Number.isFinite(declaredSize) && declaredSize > limit) {
@@ -49,7 +52,8 @@ mediaRouter.post('/media', requireAuth, async (request, response) => {
     await pipeline(Readable.fromWeb(request.raw.body as import('node:stream/web').ReadableStream), meter, createWriteStream(temporaryPath, { flags: 'wx' }));
     if (!size) { await unlink(temporaryPath).catch(() => undefined); response.status(400).json({ error: 'File is empty' }); return; }
     if (!matchesSignature(header, mimeType)) { await unlink(temporaryPath).catch(() => undefined); response.status(400).json({ error: 'File content does not match its media type' }); return; }
-    await rename(temporaryPath, finalPath);
+    await storeMedia(temporaryPath, fileName, size, response.locals.user.role === 'GUEST' ? response.locals.user._id : 'teacher');
+    await unlink(temporaryPath).catch(() => undefined);
   } catch (error) {
     await unlink(temporaryPath).catch(() => undefined);
     if (error instanceof UploadTooLargeError) { response.status(413).json({ error: `File exceeds the ${limit / 1024 / 1024} MB upload limit` }); return; }
@@ -60,6 +64,15 @@ mediaRouter.post('/media', requireAuth, async (request, response) => {
     mimeType,
     size,
   });
+});
+
+mediaRouter.post('/media/access', requireAuth, async (request, response) => {
+ const file = managedMedia(request.body?.url);
+ if (!file || Object.keys(request.body ?? {}).some(key => key !== 'url')) { response.status(400).json({ error: 'Invalid media reference' }); return; }
+ if (!await canAccessMedia(file.name, response.locals.user, response.locals.attempt)) { response.status(404).json({ error: 'Media not found' }); return; }
+ const bearer = request.header('authorization')!.slice('Bearer '.length);
+ const ticket = issueMediaTicket(file.name, response.locals.user, bearer);
+ response.json({ url: settings.apiV1Prefix + '/media/' + file.name + '?ticket=' + ticket });
 });
 
 class UploadTooLargeError extends Error {}

@@ -4,6 +4,7 @@ import { connectDatabase, disconnectDatabase } from './core/database.js';
 import { initializeDatabase } from './core/initialize-database.js';
 import { handleApi } from './app.js';
 import { jsonError } from './api/native-router.js';
+import { validateStorage } from './api/media-storage.js';
 
 let initialization: Promise<void> | undefined;
 function ready() {
@@ -11,6 +12,7 @@ function ready() {
     initialization = (async()=>{
       if (Buffer.byteLength(settings.jwtSecret)<32) throw new Error('JWT_SECRET must contain at least 32 bytes');
       if (!settings.teacherUsername.trim()||!settings.teacherPassword) throw new Error('Configure teacher credentials');
+      validateStorage();
       await connectDatabase();
       await initializeDatabase();
     })().catch(async error=>{

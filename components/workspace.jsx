@@ -3,7 +3,7 @@ import {useState,useEffect,useRef,useMemo} from 'react';
 import {request,teacherToken} from '../lib/client-api.mjs';
 import {emptyAnswers,examSections,hasAnswer} from '../lib/exam-model.mjs';
 import {Question,QuestionGroup,Material} from './questions';
-import {MediaPlayer} from './exam-media';
+import {MediaPlayer,MediaTokenContext} from './exam-media';
 import {ConfirmDialog} from '../app/teacher/teacher-provider';
 
 export default function Workspace({id,preview=false}){
@@ -43,7 +43,7 @@ export default function Workspace({id,preview=false}){
  async function submit(){if(!ready())return;setConfirm(null);clearTimeout(debounce.current);await queue.current;setSaving(true);try{const s=state.current;await request('/attempts/'+encodeURIComponent(id)+'/submit',{method:'POST',token:s.token,body:{answers:s.answers,elapsedSeconds:s.elapsed}});s.submitted=true;s.saved=s.version;setDirty(false);window.location.replace('/session/'+encodeURIComponent(id)+'/results');}catch(cause){setError(cause.message);}finally{setSaving(false);}}
  if(!exam)return <main className="public-home"><section className="card"><p role={error?'alert':'status'}>{error||'Opening your practice…'}</p></section></main>;
  const clock=[Math.floor(elapsed/3600),Math.floor(elapsed/60)%60,elapsed%60].map(n=>String(n).padStart(2,'0')).join(':');
- return <div className="practice-shell"><header className="practice-header"><a href={preview?'/teacher/exams':'/'} onClick={leave}>{preview?'Back to exams':'Back to home'}</a><strong>{exam.title}</strong><span>{saving?'Saving…':dirty?'Unsaved changes':preview?'Preview mode':'All changes saved'}</span><span>{clock}</span><button onClick={()=>setNav(!nav)} aria-label="Toggle exam navigation">☰</button></header>
+ return <MediaTokenContext.Provider value={state.current.token}><div className="practice-shell"><header className="practice-header"><a href={preview?'/teacher/exams':'/'} onClick={leave}>{preview?'Back to exams':'Back to home'}</a><strong>{exam.title}</strong><span>{saving?'Saving…':dirty?'Unsaved changes':preview?'Preview mode':'All changes saved'}</span><span>{clock}</span><button onClick={()=>setNav(!nav)} aria-label="Toggle exam navigation">☰</button></header>
  <div className="practice-body"><aside className={'practice-nav'+(nav?' is-open':'')}><h3>Your practice</h3>{sections.map((s,i)=><button key={s.id} aria-current={active===i?'step':undefined} onClick={()=>go(i)}>{s.skill} · {s.title}</button>)}<p>Your progress: {answered}/{total}</p><progress value={answered} max={total||1}/></aside>
  <main id="main-content" className="practice-main">
  {error&&<p role="alert" className="field-error">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
@@ -54,5 +54,5 @@ export default function Workspace({id,preview=false}){
  {section.groups.length?section.groups.map(g=><section className="card question-card" key={g._id}><span className="eyebrow">QUESTIONS {g.questions[0]?.numbers?.[0]}–{g.questions.at(-1)?.numbers?.at(-1)}</span><Material value={g.content} omitFirstImage={g.layout==='DIAGRAM'}/><strong>{g.instructions}</strong><QuestionGroup group={g} answers={answers[section.skill]} onChange={update} token={state.current.token} lock={lock}/></section>):section.questions.map(q=><section className="card question-card" key={q._id}><Question question={q} answer={answers[section.skill]?.[q._id]} onChange={a=>update(q._id,a)} token={state.current.token} lock={lock}/></section>)}</div></div>
  <nav className="question-overview" aria-label="Question overview">{section.questions.map(q=><a key={q._id} className={hasAnswer(answers[section.skill]?.[q._id])?'answered':''} href={'#question-'+q._id}>{q.numbers.join('–')}</a>)}</nav></>:<p>This exam is still taking shape.</p>}
  <footer className="actions"><button disabled={preview||saving} onClick={()=>ready()&&save(true)}>Save progress</button><button disabled={active===0||saving} onClick={()=>go(active-1)}>Previous</button>{active<sections.length-1?<button className="btn" disabled={saving} onClick={()=>go(active+1)}>Next section</button>:preview?<a className="btn" href="/teacher/exams" onClick={leave}>Close preview</a>:<button className="btn" disabled={saving} onClick={()=>ready()&&setConfirm({title:'Ready to hand it in?',message:total>answered?'You have '+(total-answered)+' unanswered questions. Your answers cannot be changed after submission.':'Your answers cannot be changed after submission.',label:'Submit exam'})}>Submit exam</button>}</footer>
- </main></div><ConfirmDialog confirmation={confirm} close={()=>setConfirm(null)} confirm={submit}/></div>;
+ </main></div><ConfirmDialog confirmation={confirm} close={()=>setConfirm(null)} confirm={submit}/></div></MediaTokenContext.Provider>;
 }

@@ -54,4 +54,4 @@ Exam images, Listening media and Speaking recordings are stored in backend/uploa
 
 Set RUN_DB_TESTS=1 for MongoDB integration tests. Use a separate test MongoDB instance; tests create and remove their own randomly named test database.
 
-Media still requires durable storage before using Render Free with real learners. Do not deploy the draft until the current CI checks and migration review pass. See [migration status](docs/nextjs-migration.md) and [IELTS question formats](docs/question-formats.md).
+For Render Free use a private Cloudflare R2 bucket: set MEDIA_STORAGE=r2 and R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY. Never enable public bucket access. The API issues short-lived scoped media tickets and checks learner ownership. To move existing uploads, configure R2 locally and run npm run media:migrate; originals are retained. R2 deployment has not yet been verified with real credentials. Do not deploy the draft until the current CI checks and migration review pass. See [migration status](docs/nextjs-migration.md) and [IELTS question formats](docs/question-formats.md).

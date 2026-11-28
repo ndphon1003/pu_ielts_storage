@@ -4,7 +4,7 @@ import {useTeacher,ConfirmDialog} from '../app/teacher/teacher-provider';
 import {teacherRequest,teacherToken} from '../lib/client-api.mjs';
 import {SKILLS,QUESTION_FORMATS,WRITING_TASK_TYPES,content,examSections,examSkills,questionFormat} from '../lib/exam-model.mjs';
 import {newId,newGroup,emptyExam,enableSkill,renumber,templateDriven,firstQuestionNumber,syncTemplateQuestions,setFormat,setLayout,syncPositions,addQuestion,removeQuestion,examValidationError} from '../lib/exam-editor-model.mjs';
-import {Upload,MediaImage,MediaPlayer} from './exam-media';
+import {Upload,MediaImage,MediaPlayer,MediaTokenContext} from './exam-media';
 import {Material,Question,QuestionGroup} from './questions';
 const caps=s=>s[0].toUpperCase()+s.slice(1);
 const video='audio/*,video/*';
@@ -53,11 +53,11 @@ function GroupEditor({exam,group,skill,edit,remove,token,lock,setError}){
 export default function ExamEditor({id}){
  const {exams,attempts}=useTeacher(),existing=exams.find(e=>e._id===id);
  const [exam,setExam]=useState(()=>initialize(existing,attempts)),[step,setStep]=useState(0),[active,setActive]=useState(0),[dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirm,setConfirm]=useState(null),[previewAnswers,setPreviewAnswers]=useState({});
- const pending=useRef(false);
+ const pending=useRef(false),allowLeave=useRef(false);
  const lock=useMemo(()=>({acquire(){if(pending.current)return false;pending.current=true;setBusy(true);return true;},release(){pending.current=false;setBusy(false);}}),[]);
  const edit=fn=>{fn();setExam(prev=>({...prev}));setDirty(true);};
  const token=teacherToken(),sections=examSections(exam),section=sections[active],skills=examSkills(exam);
- useEffect(()=>{const listener=e=>{if(dirty||pending.current){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',listener);return()=>window.removeEventListener('beforeunload',listener);},[dirty]);
+ useEffect(()=>{const listener=e=>{if(!allowLeave.current&&(dirty||pending.current)){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',listener);return()=>window.removeEventListener('beforeunload',listener);},[dirty]);
  const basic=()=>!exam.title.trim()?'Give your exam a title first.':!skills.length?'Select at least one skill.':null;
  const jump=next=>{if(pending.current)return;const reason=next>step?(basic()||(next>=2?examValidationError(exam):null)):null;if(reason){setError(reason);return;}setError('');setStep(next);window.scrollTo({top:0});};
  const removeSection=()=>setConfirm({title:'Remove this section?',message:'The content of '+section.skill+' '+section.title+' will be removed from this draft.',label:'Remove section',action:()=>{edit(()=>{
@@ -68,7 +68,7 @@ export default function ExamEditor({id}){
  renumber(exam);});setActive(Math.max(0,active-1));}});
  async function save(publish){
  if(pending.current)return;const reason=basic()||(publish?examValidationError(exam):null);if(reason){setError(reason);return;}
- setBusy(true);setError('');try{const payload={...exam,title:exam.title.trim(),status:publish?'PUBLISHED':'DRAFT'};const exists=/^[a-f0-9]{24}$/.test(exam._id);await teacherRequest(exists?'/exams/'+exam._id:'/exams',{method:exists?'PUT':'POST',body:payload});setDirty(false);window.location.assign('/teacher/exams');}catch(cause){setError(cause.message);}finally{setBusy(false);}
+ setBusy(true);setError('');try{const payload={...exam,title:exam.title.trim(),status:publish?'PUBLISHED':'DRAFT'};const exists=/^[a-f0-9]{24}$/.test(exam._id);await teacherRequest(exists?'/exams/'+exam._id:'/exams',{method:exists?'PUT':'POST',body:payload});allowLeave.current=true;setDirty(false);window.location.assign('/teacher/exams');}catch(cause){setError(cause.message);}finally{setBusy(false);}
  }
  if(id&&!existing)return <section className="card"><h1>Exam not found</h1><a href="/teacher/exams">Back to exams</a></section>;
  const addSpeaking=()=>edit(()=>{const q={_id:newId(),content:content()};if(section.title==='Part 1'){if(!exam.speaking.part1.topics.length)exam.speaking.part1.topics.push({title:'Introduction',questions:[]});exam.speaking.part1.topics[0].questions.push(q);}else if(section.title==='Part 2')exam.speaking.part2.followUpQuestions.push(q);else exam.speaking.part3.questions.push(q);});
@@ -77,10 +77,10 @@ export default function ExamEditor({id}){
  const passage=section?.skill==='reading'?exam.reading.passages.find(p=>p._id===section.id):null;
  const taskKey=section?.skill==='writing'?(exam.writing.task1?._id===section.id?'task1':'task2'):null;
  const listeningUrls=part?(exam.listening.mediaMode==='SHARED'?exam.listening.audioUrls:part.audioUrls):null;
- return <>
+ return <MediaTokenContext.Provider value={token}>
  <a href="/teacher/exams">Back to exams</a><div className="page-heading"><div><h1>{existing&&exam._id===existing._id?'Edit practice exam':'Create a new exam'}.</h1><p>{existing&&exam._id!==existing._id?'A fresh copy keeps the original exam and student history intact.':'A thoughtful practice session starts with you.'}</p></div><button disabled={busy} onClick={()=>save(false)}>Save draft</button></div>
  {error&&<p role="alert" className="field-error">{error}</p>}
- <nav className="tabs" aria-label="Exam creation steps">{['Basic info','Add content','Preview','Publish'].map((label,i)=><button key={label} disabled={busy} aria-pressed={step===i} onClick={()=>jump(i)}>{label}</button>)}</nav>
+ <nav className="tabs" aria-label="Exam creation steps">{['Basic info','Add content','Preview','Publish'].map((label,i)=><button key={label} disabled={busy} aria-label={'Step '+(i+1)+': '+label} aria-pressed={step===i} onClick={()=>jump(i)}>{label}</button>)}</nav>
  {step===0&&<section className="card editor-basic"><h2>Start with the basics</h2><TextField label="Exam title" value={exam.title} onChange={v=>edit(()=>exam.title=v)}/><TextField label="Description" value={exam.description} multiline rows={4} onChange={v=>edit(()=>exam.description=v)}/><h3>Choose your skills</h3><div className="skill-selector">{SKILLS.map(s=><label key={s}><input type="checkbox" checked={!!exam[s]} onChange={()=>{edit(()=>{if(exam[s])exam[s]=null;else enableSkill(exam,s);});setActive(0);}}/>{caps(s)}</label>)}</div><label className="editor-field">Cover illustration<select value={exam.cover} onChange={e=>edit(()=>exam.cover=e.target.value)}>{['mountains','forest','writing','speaking','listening'].map(c=><option key={c} value={c}>{caps(c)}</option>)}</select></label><button className="btn" onClick={()=>jump(1)}>Add content</button></section>}
  {step===1&&<div className="editor-workspace"><aside className="card review-skills">{sections.map((s,i)=><button disabled={busy} key={s.id} aria-pressed={active===i} onClick={()=>setActive(i)}>{s.title}</button>)}</aside><section className="editor-content">
  {section?<><div className="page-heading"><h2>{caps(section.skill)} / {section.title}</h2><button disabled={busy} onClick={removeSection}>Remove section</button></div>

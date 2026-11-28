@@ -20,5 +20,10 @@ export const settings = {
     ? Buffer.from(process.env.TEACHER_PASSWORD_BASE64, 'base64').toString('utf8')
     : process.env.TEACHER_PASSWORD ?? '',
   // Retain the previous upload location so local media remains accessible.
+  mediaStorage: process.env.MEDIA_STORAGE ?? 'local',
+  r2AccountId: process.env.R2_ACCOUNT_ID ?? '',
+  r2Bucket: process.env.R2_BUCKET ?? '',
+  r2AccessKeyId: process.env.R2_ACCESS_KEY_ID ?? '',
+  r2SecretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? '',
   uploadDirectory: resolve(process.cwd(), process.env.UPLOAD_DIRECTORY ?? 'backend/uploads'),
 };

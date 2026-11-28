@@ -86,7 +86,16 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     const wav = Buffer.alloc(44); wav.write('RIFF'); wav.write('WAVE', 8);
     const uploaded = await fetch(base + '/media', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'audio/wav' }, body: wav });
     assert.equal(uploaded.status, 201);
-    files.push(basename(new URL((await uploaded.json() as any).url, base).pathname));
+    const mediaUrl=(await uploaded.json() as any).url as string;
+    files.push(basename(new URL(mediaUrl, base).pathname));
+    assert.equal((await fetch(new URL(mediaUrl, base))).status,401);
+    const signed=await request('/media/access','POST',{url:mediaUrl},session.accessToken);
+    assert.equal(signed.status,200);
+    const signedUrl=(await signed.json() as any).url;
+    const ranged=await fetch(new URL(signedUrl,base),{headers:{Range:'bytes=0-3'}});
+    assert.equal(ranged.status,206);assert.equal(Buffer.from(await ranged.arrayBuffer()).toString(),'RIFF');
+    assert.equal((await request('/media/access','POST',{url:mediaUrl},second.accessToken)).status,404);
+    assert.equal((await request('/media/access','POST',{url:mediaUrl},teacher.accessToken)).status,200);
     const answers = { answers: { listening: {}, reading: {}, writing: { w1: { text: 'The chart shows an increase.' } }, speaking: {} }, elapsedSeconds: 42 };
     assert.equal((await request('/attempts/' + second.attempt._id + '/progress', 'PUT', answers, session.accessToken)).status, 404);
     assert.equal((await request('/attempts/' + session.attempt._id + '/progress', 'PUT', answers, teacher.accessToken)).status, 403);
@@ -117,7 +126,7 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     assert.equal((await request('/auth/me', 'GET', undefined, teacher.accessToken)).status, 401);
     assert.equal((await request('/auth/login', 'POST', { login: settings.teacherUsername, password: settings.teacherPassword })).status, 200);
   } finally {
-    await Promise.all(files.map(file => unlink(join(settings.uploadDirectory, file)).catch(() => undefined)));
+    await Promise.all(files.flatMap(file => [file,file+'.owner']).map(file => unlink(join(settings.uploadDirectory, file)).catch(() => undefined)));
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     const db = mongoose.connection.db;
     if (db?.databaseName === dbName && /^pu_ielts_storage_auth_test_[a-f0-9]{32}$/.test(dbName)) await db.dropDatabase();
