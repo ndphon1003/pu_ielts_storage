@@ -7,7 +7,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       mongo:
         image: mongo:7
@@ -25,25 +25,23 @@ jobs:
       TEACHER_USERNAME: ci-teacher
       TEACHER_PASSWORD: ci-only-password
       TEACHER_NAME: CI Teacher
-      HOST: 127.0.0.1
       PORT: 8000
-      API_V1_PREFIX: /api/v1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install dependencies
-        run: |
-          npm install --include=dev
-          npm run install:legacy
+        run: npm install --include=dev
+      - name: Typecheck
+        run: npm run typecheck
       - name: Unit and database integration tests
         env:
           RUN_DB_TESTS: '1'
         run: npm test
-      - name: Build both migration layers
+      - name: Production build
         run: npm run build
-      - name: Unified server smoke test
+      - name: Native Next server smoke test
         shell: bash
         run: |
           npm start > /tmp/ielts-migration.log 2>&1 &
@@ -58,10 +56,19 @@ jobs:
           grep -q 'Practice IELTS' /tmp/home.html
           curl -fsS http://127.0.0.1:8000/login > /tmp/login.html
           grep -q 'Teacher login' /tmp/login.html
-          curl -fsS http://127.0.0.1:8000/teacher/exams/new > /tmp/legacy.html
-          grep -q 'Loading your workspace' /tmp/legacy.html
-          curl -fsS http://127.0.0.1:8000/teacher/dashboard > /tmp/dashboard.html
-          grep -q 'Loading your workspace' /tmp/dashboard.html
           curl -fsS http://127.0.0.1:8000/images/study-illustration.svg >/tmp/image.svg
           curl -fsS -H 'Content-Type: application/json' -d '{"login":"ci-teacher","password":"ci-only-password"}' http://127.0.0.1:8000/api/v1/auth/login > /tmp/auth.json
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const body=JSON.parse(readFileSync("/tmp/auth.json","utf8")); if(typeof body.accessToken!=="string") process.exit(1);'
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: React browser regression tests
+        run: npm run test:e2e
+      - name: Retain regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextjs-test-results
+          path: |
+            test-results/
+            playwright-report/
+            package-lock.json

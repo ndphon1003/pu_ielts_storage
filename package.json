@@ -7,17 +7,27 @@
     "node": ">=22"
   },
   "scripts": {
-    "install:legacy": "npm --prefix backend ci --include=dev && npm --prefix frontend ci --include=dev",
-    "build:legacy": "npm --prefix backend run build",
-    "build": "npm run build:legacy && next build",
-    "dev": "npm run build:legacy && node server.mjs --dev",
-    "start": "node server.mjs",
-    "test": "node --test server/*.test.mjs && npm --prefix backend test && npm --prefix frontend run test:unit"
+    "build:server": "tsc -p tsconfig.server.json",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit",
+    "build": "npm run build:server && next build",
+    "dev": "npm run build:server && next dev --hostname 0.0.0.0",
+    "start": "next start --hostname 0.0.0.0",
+    "test": "node --test server/*.test.mjs && node --import tsx --test server/test/*.test.ts",
+    "db:init": "tsx server/src/scripts/init-database.ts",
+    "db:migrate": "npm run db:init",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "express": "^5.2.1"
+    "mongoose": "^9.9.5",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "typescript": "~5.9.3",
+    "tsx": "^4.23.13",
+    "@playwright/test": "^1.63.0"
   }
 }

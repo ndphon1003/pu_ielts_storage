@@ -3,15 +3,18 @@
 .env.*
 !.env.example
 
-# Node / Angular / Next.js
 node_modules/
 dist/
+server-dist/
 .angular/
 .next/
 coverage/
 backend/uploads/
+uploads/
+playwright-report/
+test-results/
+*.tsbuildinfo
 
-# IDEs and OS files
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json

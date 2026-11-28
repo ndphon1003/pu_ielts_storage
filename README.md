@@ -15,25 +15,18 @@ Only the teacher has an authenticated account. Teacher credentials are not store
 
 ## Run locally
 
-Requires Node.js 22+ and MongoDB.
+One Next.js application (React UI and Node.js Route Handlers) with MongoDB.
+Requires Node.js 22+.
 
-Configure the ignored backend/.env from backend/.env.example. Set MONGODB_URI, MONGODB_DB_NAME, JWT_SECRET (at least 32 bytes), TEACHER_USERNAME, TEACHER_NAME and either TEACHER_PASSWORD_BASE64 or TEACHER_PASSWORD. Base64 is an encoding, not encryption. Keep environment files private.
+Copy root `.env.example` to `.env` and configure database credentials, JWT secret (at least 32 bytes) and teacher credentials. Never commit secrets. A previous backend/.env is accepted as a fallback during migration.
 
-Backend:
-
-    cd backend
-    npm ci
+    npm install
     npm run db:init
     npm run dev
 
-Frontend, in another terminal:
+Open http://localhost:3000. Teacher login: /login. Learners receive /join/:token links.
 
-    cd frontend
-    npm ci
-    npm start
-
-Frontend: http://localhost:4200. Backend: http://localhost:8000/api/v1.
-Open /login for the teacher console. Learners receive /join/:token links.
+Production: `npm run build` then `npm start`. Render uses one web service; set the same environment variables in the dashboard and configure the health check at /api/v1/health.
 
 ## Data and upgrades
 
@@ -53,15 +46,12 @@ Exam images, Listening media and Speaking recordings are stored in backend/uploa
 
 ## Validation
 
-    cd backend
     npm run typecheck
     npm test
-
-To run MongoDB integration tests, set RUN_DB_TESTS=1 before npm test. Each test creates and removes only its randomly named test database.
-
-    cd frontend
     npm run build
-    npm run test:unit
+    npx playwright install chromium
     npm run test:e2e
 
-See backend/README.md for the API and frontend/README.md for routes. See [IELTS question formats](docs/question-formats.md) for the 27 Reading/Listening formats, structured layouts, Writing categories and Speaking timing.
+Set RUN_DB_TESTS=1 for MongoDB integration tests. Use a separate test MongoDB instance; tests create and remove their own randomly named test database.
+
+Media still requires durable storage before using Render Free with real learners. Do not deploy the draft until the current CI checks and migration review pass. See [migration status](docs/nextjs-migration.md) and [IELTS question formats](docs/question-formats.md).
