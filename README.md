@@ -38,11 +38,11 @@ The active collections are:
 | exams | Exam content and publication state |
 | attempts | Invitations, learner identity snapshots, answers, recordings and grading per session |
 
-Database initialization also runs on backend startup. It copies legacy learner details into their attempts and removes obsolete student-based indexes and references. Existing answers, grades and exam IDs are preserved. The previous users collection is left untouched as a legacy archive; the application neither authenticates against it nor creates new users. New databases have only the three collections above.
+Database initialization also runs when the Next.js API first connects. It copies legacy learner details into their attempts and removes obsolete student-based indexes and references. Existing answers, grades and exam IDs are preserved. The previous users collection is left untouched as a legacy archive; the application neither authenticates against it nor creates new users. New databases have only the three collections above.
 
 The session link is single-use for claiming a session. After the claim, the browser receives a separate session credential. Someone opening an already-claimed invitation in another browser cannot read the learner's answers. Clearing browser storage removes the ability to resume that session; the teacher can still review saved work and export a new invitation. Unpublishing an exam blocks unused invitations while keeping started sessions available. Revoking a session blocks both its invitation and its learner credential.
 
-Exam images, Listening media and Speaking recordings are stored in backend/uploads. Keep it on durable storage.
+Exam images, Listening media and Speaking recordings use the configured media storage. Local development defaults to the existing backend/uploads directory; cloud deployment should use private R2 storage.
 
 ## Validation
 
