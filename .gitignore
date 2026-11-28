@@ -3,10 +3,11 @@
 .env.*
 !.env.example
 
-# Node / Angular
+# Node / Angular / Next.js
 node_modules/
 dist/
 .angular/
+.next/
 coverage/
 backend/uploads/
 

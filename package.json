@@ -1,0 +1,23 @@
+{
+  "name": "pu-ielts-storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "install:legacy": "npm --prefix backend ci --include=dev && npm --prefix frontend ci --include=dev",
+    "build:legacy": "npm --prefix backend run build && npm --prefix frontend run build",
+    "build": "npm run build:legacy && next build",
+    "dev": "npm run build:legacy && node server.mjs --dev",
+    "start": "node server.mjs",
+    "test": "node --test server/*.test.mjs && npm --prefix backend test && npm --prefix frontend run test:unit"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "express": "^5.2.1"
+  }
+}
