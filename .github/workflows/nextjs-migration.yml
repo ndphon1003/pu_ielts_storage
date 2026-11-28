@@ -59,7 +59,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/login > /tmp/login.html
           grep -q 'Teacher login' /tmp/login.html
           curl -fsS http://127.0.0.1:8000/teacher/exams/new > /tmp/legacy.html
-          grep -q '<app-root' /tmp/legacy.html
+          grep -q 'Loading your workspace' /tmp/legacy.html
           curl -fsS http://127.0.0.1:8000/teacher/dashboard > /tmp/dashboard.html
           grep -q 'Loading your workspace' /tmp/dashboard.html
           curl -fsS http://127.0.0.1:8000/images/study-illustration.svg >/tmp/image.svg

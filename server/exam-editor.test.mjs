@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {QUESTION_FORMATS,examSections,effectiveQuestions} from '../lib/exam-model.mjs';
+import {emptyExam,enableSkill,setFormat,syncTemplateQuestions,newGroup,renumber,examValidationError} from '../lib/exam-editor-model.mjs';
+test('catalog preserves 27 reading/listening formats',()=>assert.equal(QUESTION_FORMATS.length,27));
+test('new exam with four skills has twelve sections',()=>{const exam=emptyExam();for(const s of ['reading','listening','writing','speaking'])enableSkill(exam,s);assert.equal(examSections(exam).length,12);});
+test('table slots grow without discarding authored prompts',()=>{const exam=emptyExam();enableSkill(exam,'reading');const p=exam.reading.passages[0];const group=p.questionGroups[0];setFormat(exam,group,'TABLE_COMPLETION','reading');group.template='Place | Time\nLibrary | [1]\nGym | [2]';assert.equal(syncTemplateQuestions(exam,group),'synced');assert.equal(group.questions.length,2);group.questions[1].content.text='Preserve me';group.template='Library | [1]';assert.equal(syncTemplateQuestions(exam,group,true),'protected');assert.equal(group.questions.length,2);});
+test('preset choices inherit option IDs and publishing requires content',()=>{const exam=emptyExam();exam.title='Reading';enableSkill(exam,'reading');exam.reading.passages.splice(1);const p=exam.reading.passages[0],g=p.questionGroups[0];setFormat(exam,g,'TRUE_FALSE_NOT_GIVEN','reading');assert.deepEqual(effectiveQuestions(g)[0].options.map(o=>o.label),['TRUE','FALSE','NOT GIVEN']);assert.ok(examValidationError(exam));p.content.text='Reading passage';g.questions[0].content.text='Prompt';assert.equal(examValidationError(exam),null);});

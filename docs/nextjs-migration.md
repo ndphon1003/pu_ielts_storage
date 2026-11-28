@@ -1,12 +1,12 @@
-# Next.js migration — phase 3 (draft)
+# Next.js migration — phase 4 (draft)
 
 This branch is a transitional implementation, not a completed migration or production-ready release.
 
 ## Current changes
 
-- Next.js App Router owns the landing, teacher login, dashboard, exam list, attempt list, invitation claim, session-unavailable, practice workspace, exam preview, grading and learner results pages.
+- Next.js App Router owns the landing, teacher login, dashboard, exam list, attempt list, invitation claim, session-unavailable, practice workspace, exam preview, grading, learner results and exam editor pages.
 - The Next login calls the existing API and preserves the teacher token key and remember-me behavior.
-- One Node HTTP server listens on one port. Existing Express API routes and Angular CSR pages run within that same process, with no second HTTP listener. Existing upload streaming is retained.
+- One Node HTTP server listens on one port. Existing Express API routes run within that same process, with no second HTTP listener. Angular is no longer served or built for deployment; its files remain for parity checks. Existing upload streaming is retained.
 - MongoDB schema, collection names, migration logic, existing API contracts, and legacy test suites are unchanged.
 
 ## Local preview
@@ -18,7 +18,7 @@ Requires Node.js 22+, MongoDB, and the existing backend/.env configuration. From
     npm run build
     npm start
 
-Visit http://localhost:8000 unless PORT is configured differently. Use npm run dev for Next development (Angular must be rebuilt to see changes to its legacy source). The original frontend/backend development commands remain available during migration.
+Visit http://localhost:8000 unless PORT is configured differently. Use npm run dev for Next development. The original frontend/backend development commands remain available during migration.
 
 The first npm install generates the root package-lock.json; review and commit it before a reproducible production deployment. npm install and the builds have not yet been validated for this branch.
 
@@ -34,7 +34,7 @@ Do not use a free Render service for real student recordings or exam uploads unt
 
 ## Remaining migration / acceptance gates
 
-1. Convert the exam editor to React.
+1. Verify exam editor parity and accessibility against existing tests.
 2. Verify learner workspace, result page, timer, navigation, and media recording behavior with regression tests. Preserve reload/resume, access restrictions and unsaved-work protection.
 3. Verify all supported question layouts, answer mapping, media controls, format validation and accessibility; keep existing 27-format catalog and database compatibility.
 4. Port API endpoints and authentication to native Next Route Handlers while retaining server-only services/models and MongoDB initialization. Preserve request body limits, status codes, token checks, range requests and streaming.

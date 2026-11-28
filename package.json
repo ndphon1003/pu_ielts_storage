@@ -8,7 +8,7 @@
   },
   "scripts": {
     "install:legacy": "npm --prefix backend ci --include=dev && npm --prefix frontend ci --include=dev",
-    "build:legacy": "npm --prefix backend run build && npm --prefix frontend run build",
+    "build:legacy": "npm --prefix backend run build",
     "build": "npm run build:legacy && next build",
     "dev": "npm run build:legacy && node server.mjs --dev",
     "start": "node server.mjs",
