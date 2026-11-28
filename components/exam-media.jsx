@@ -39,12 +39,14 @@ export function Recorder({value,token,onChange,lock,preparationSeconds=0,limitSe
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone not available');
   stream.current=await navigator.mediaDevices.getUserMedia({audio:true});
   if(!alive.current){stream.current.getTracks().forEach(t=>t.stop());release();return;}
-  const rec=new MediaRecorder(stream.current);recorder.current=rec;const chunks=[];
+  if(typeof MediaRecorder==='undefined')throw new Error('Audio recording is not supported in this browser');
+  const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm'].find(type=>MediaRecorder.isTypeSupported(type));
+  const rec=mime?new MediaRecorder(stream.current,{mimeType:mime}):new MediaRecorder(stream.current);recorder.current=rec;const chunks=[];
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   rec.onstop=async()=>{stream.current?.getTracks().forEach(t=>t.stop());if(!alive.current){release();return;}setBusy(true);try{const url=await uploadMedia(new Blob(chunks,{type:rec.mimeType||'audio/webm'}),token);if(alive.current)onChange({audioUrl:url});}catch(cause){if(alive.current)setError(cause.message);}finally{if(alive.current)setBusy(false);release();}};
   rec.start();setSeconds(0);setRecording(true);setBusy(false);let n=0;
   timer.current=setInterval(()=>{n++;setSeconds(n);if(n>=limitSeconds)stop();},1000);
- }catch{stream.current?.getTracks().forEach(t=>t.stop());setBusy(false);release();setError('Microphone access was unavailable. Allow access in your browser or upload a recording.');}
+ }catch(cause){stream.current?.getTracks().forEach(t=>t.stop());setBusy(false);release();const reason=cause instanceof Error?cause.name+': '+cause.message:'Unknown recording error';setError('Unable to start recording. Check microphone access or upload a recording instead. ('+reason+')');}
  };
  return <div className="recorder">
  {preparationSeconds>0&&<div><p aria-live="polite">{remaining>0?'Preparation: '+remaining+' seconds remaining':prepared?'Preparation complete. You can record your answer.':'Prepare for '+preparationSeconds+' seconds, then speak for up to '+limitSeconds+' seconds.'}</p><button disabled={remaining>0||recording||busy||disabled} onClick={prepare}>Start preparation</button></div>}

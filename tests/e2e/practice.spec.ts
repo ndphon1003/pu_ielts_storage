@@ -468,7 +468,18 @@ test('Speaking Part 2 guest session prepares for 60 seconds and stops recording 
   await page.clock.runFor(60000);
   await expect(page.getByText('Preparation complete. You can record your answer.')).toBeVisible();
   const cue = page.locator('.question').first();
+  // Use the real browser MediaRecorder with Chromium's fake microphone.
+  // Probe capture separately so CI reports the underlying device/permission error.
+  const captureError = await page.evaluate(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+      return null;
+    } catch (cause) { return String(cause); }
+  });
+  expect(captureError, 'Chromium fake microphone capture').toBeNull();
   await cue.getByRole('button', { name: 'Record answer' }).click();
+  await expect(cue.getByRole('button', { name: 'Stop recording' })).toBeVisible({ timeout: 10000 });
   await expect(cue.getByText('Recording your response…')).toBeVisible();
   await page.clock.runFor(119000);
   await expect(cue.getByText('119 / 120 seconds recorded')).toBeVisible();
