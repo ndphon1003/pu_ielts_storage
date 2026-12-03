@@ -22,9 +22,9 @@ export function ConfirmDialog({ confirmation, close, confirm }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [confirmation, close]);
   if (!confirmation) return null;
-  return <div className="dialog-shade"><section role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="card confirm-dialog">
+  return <div className="dialog-shade"><section role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="card confirm-dialog"><span className="dialog-icon"><Icon name="help"/></span>
     <h2 id="confirm-title">{confirmation.title}</h2><p>{confirmation.message}</p>
-    <div className="actions"><button type="button" onClick={close}>Cancel</button><button type="button" className="btn" onClick={confirm}>{confirmation.label}</button></div>
+    <div className="actions"><button type="button" className="btn btn-secondary" onClick={close}>Cancel</button><button type="button" className="btn" onClick={confirm}>{confirmation.label}</button></div>
   </section></div>;
 }
 export default function TeacherProvider({ children }) {
@@ -71,11 +71,11 @@ export default function TeacherProvider({ children }) {
       <aside className={'sidebar' + (menu ? ' open' : '')}>
         <a className="brand" href="/teacher/dashboard"><span className="brand-mark"><Icon name="cap"/></span><span>IELTS <b>Practice</b><small>YOUR TEACHING WORKSPACE</small></span></a>
         <span className="nav-caption">YOUR WORKSPACE</span>
-        <nav aria-label="Main navigation">{links.map(([href,label,icon]) => {const active=pathname===href||pathname.startsWith(href+'/');return <a key={href} href={href} className={active?'active':undefined} aria-current={active?'page':undefined} onClick={()=>setMenu(false)}><Icon name={icon}/>{label}{icon==='attempts'&&pending>0&&<span className="nav-count">{pending}</span>}</a>;})}</nav>
-        <div className="sidebar-bottom"><p className="muted">Create an exam. Export a private link. Review each learner session.</p><button className="sidebar-signout" onClick={signOut}><Icon name="logout"/>Sign out</button></div>
+        <nav aria-label="Main navigation">{links.map(([href,label,icon]) => {const active=pathname===href||pathname.startsWith(href+'/');return <a key={href} href={href} className={active?'active':undefined} aria-current={active?'page':undefined} onClick={()=>setMenu(false)}><Icon name={icon}/>{label}{icon==='attempts'&&pending>0&&<span className="nav-count" aria-hidden="true">{pending}</span>}</a>;})}</nav>
+        <div className="sidebar-bottom"><div className="sidebar-note"><span className="note-spark"><Icon name="sparkles"/></span><strong>Make practice personal.</strong><p>Create an exam. Export a private link. Review each learner session.</p></div><button className="sidebar-signout" onClick={signOut}><Icon name="logout"/>Sign out</button></div>
       </aside>
       <div className="app-main">
-        <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><span className="breadcrumb">Teacher workspace</span></div><div className="topbar-right"><span className="today">{new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span className="profile-label"><strong>{data.user.fullName}</strong><small>{data.user.username}</small></span></div></header>
+        <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><span className="breadcrumb">Teacher workspace <Icon name="chevron"/><strong>{links.find(([href])=>pathname===href||pathname.startsWith(href+'/'))?.[1]||'Overview'}</strong></span></div><div className="topbar-right"><span className="today">{new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span className="profile-group"><span className="avatar small" aria-hidden="true">{(data.user.fullName||data.user.username||"T").trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join("")}</span><span className="profile-label"><strong>{data.user.fullName}</strong><small>{data.user.username}</small></span></span></div></header>
         <main id="main-content" className="page-container">
           {error && <p className="field-error" role="alert">{error}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}

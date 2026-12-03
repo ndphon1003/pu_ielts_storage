@@ -49,10 +49,10 @@ export function Recorder({value,token,onChange,lock,preparationSeconds=0,limitSe
   timer.current=setInterval(()=>{n++;setSeconds(n);if(n>=limitSeconds)stop();},1000);
  }catch(cause){stream.current?.getTracks().forEach(t=>t.stop());setBusy(false);release();const reason=cause instanceof Error?cause.name+': '+cause.message:'Unknown recording error';setError('Unable to start recording. Check microphone access or upload a recording instead. ('+reason+')');}
  };
- return <div className="recorder">
- {preparationSeconds>0&&<div><p aria-live="polite">{remaining>0?'Preparation: '+remaining+' seconds remaining':prepared?'Preparation complete. You can record your answer.':'Prepare for '+preparationSeconds+' seconds, then speak for up to '+limitSeconds+' seconds.'}</p><button disabled={remaining>0||recording||busy||disabled} onClick={prepare}>Start preparation</button></div>}
- <p><strong>{recording?'Recording your response…':'Let your voice be heard'}</strong><br/>{recording?seconds+' / '+limitSeconds+' seconds recorded':'Record your answer or upload an audio file.'}</p>
- <button className="btn" disabled={busy||disabled} onClick={recording?stop:start}>{recording?'Stop recording':busy?'Saving…':'Record answer'}</button>
+ return <div className={'recorder'+(recording?' recording':'')}>
+ {preparationSeconds>0&&<div><p aria-live="polite">{remaining>0?'Preparation: '+remaining+' seconds remaining':prepared?'Preparation complete. You can record your answer.':'Prepare for '+preparationSeconds+' seconds, then speak for up to '+limitSeconds+' seconds.'}</p><button className="btn btn-secondary btn-small" disabled={remaining>0||recording||busy||disabled} onClick={prepare}>Start preparation</button></div>}
+ <p className="recording-description"><span className="record-icon"><Icon name="speaking"/></span><strong>{recording?'Recording your response…':'Let your voice be heard'}</strong><br/>{recording?seconds+' / '+limitSeconds+' seconds recorded':'Record your answer or upload an audio file.'}</p>
+ <button className={recording?'btn btn-danger':'btn'} disabled={busy||disabled} onClick={recording?stop:start}>{recording?'Stop recording':busy?'Saving…':'Record answer'}</button>
  {error&&<p className="field-error" role="alert">{error}</p>}
  {value&&<MediaPlayer src={value} label="Your recording"/>}
  <Upload token={token} accept="audio/*" label="Or upload a recording" onUploaded={audioUrl=>onChange({audioUrl})} lock={lock} disabled={recording||busy||disabled}/>
