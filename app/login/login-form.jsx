@@ -1,4 +1,5 @@
 'use client';
+import Icon from '../../components/ui-icon';
 
 import { useState } from 'react';
 import { teacherReturnPath } from '../../server/routing.mjs';
@@ -40,20 +41,20 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={submit}>
-      <label htmlFor="login">Username</label>
-      <input id="login" name="login" autoComplete="username" placeholder="Teacher username" required maxLength={254} />
-      <label htmlFor="password">Password</label>
-      <div className="password-field">
+      <label className="field-label" htmlFor="login">Username</label>
+      <div className="input-icon"><Icon name="mail"/><input id="login" name="login" autoComplete="username" placeholder="Teacher username" required maxLength={254}/></div>
+      <label className="field-label" htmlFor="password">Password</label>
+      <div className="input-icon"><Icon name="lock"/>
         <input id="password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required maxLength={1024} />
-        <button type="button" className="text-button" onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</button>
+        <button type="button" className="icon-button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}><Icon name="eye"/></button>
       </div>
       <div className="login-options">
-        <label><input type="checkbox" name="remember" /> Remember me</label>
+        <label className="checkbox-label"><input type="checkbox" name="remember" /> Remember me</label>
         <button type="button" className="text-button" onClick={() => setHelp(!help)}>Need help signing in?</button>
       </div>
-      {help && <p>Use the teacher account configured by the site owner. Students do not need to log in.</p>}
+      {help && <p className="info-note">Use the teacher account configured by the site owner. Students do not need to log in.</p>}
       {error && <p className="field-error" role="alert">{error}</p>}
-      <button type="submit" className="btn login-submit" disabled={busy}>{busy ? 'Signing you in…' : 'Log in'}</button>
+      <button type="submit" className="btn login-submit" disabled={busy}>{busy ? 'Signing you in…' : 'Log in'}<Icon name="arrow"/></button>
     </form>
   );
 }

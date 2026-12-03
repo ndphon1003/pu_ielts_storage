@@ -1,4 +1,5 @@
 'use client';
+import Icon from '../../components/ui-icon';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { teacherRequest, clearTeacherToken, teacherToken } from '../../lib/client-api.mjs';
@@ -12,7 +13,7 @@ export function dateLabel(value) {
   const date = new Date(value);
   return Number.isNaN(+date) ? '—' : date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
-export function Status({ value }) { return <span className={'status-pill status-' + String(value).toLowerCase()}>{String(value).toLowerCase().replaceAll('_',' ').replace(/^./,letter=>letter.toUpperCase())}</span>; }
+export function Status({ value }) { return <span className={'status-badge ' + String(value).toLowerCase()}><i/>{String(value).toLowerCase().replaceAll('_',' ').replace(/^./,letter=>letter.toUpperCase())}</span>; }
 export function ConfirmDialog({ confirmation, close, confirm }) {
   useEffect(() => {
     if (!confirmation) return;
@@ -62,21 +63,24 @@ export default function TeacherProvider({ children }) {
   };
   const signOut = () => { clearTeacherToken(); window.location.replace('/login'); };
   if (!data) return <main className="public-home"><section className="card">{error ? <><p role="alert">{error}</p><button className="btn" onClick={() => window.location.reload()}>Retry</button></> : <p role="status">Loading your workspace…</p>}</section></main>;
-  const links = [['/teacher/dashboard','Overview'], ['/teacher/exams','Practice exams'], ['/teacher/attempts','Learner sessions']];
+  const links = [['/teacher/dashboard','Overview','dashboard'], ['/teacher/exams','Practice exams','exams'], ['/teacher/attempts','Learner sessions','attempts']];
+  const pending = data.attempts.filter(a => a.status === 'SUBMITTED').length;
   return <TeacherContext.Provider value={{ ...data, refresh, perform, setNotice, confirm: setConfirmation }}>
-    <div className="teacher-shell">
-      <aside className={'teacher-sidebar' + (menu ? ' is-open' : '')}>
-        <a className="brand" href="/teacher/dashboard">IELTS <b>Practice</b></a>
-        <nav aria-label="Main navigation">{links.map(([href, label]) => <a key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>{label}</a>)}</nav>
-        <button className="text-button" onClick={signOut}>Sign out</button>
+    <div className="app-shell">
+      {menu && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
+      <aside className={'sidebar' + (menu ? ' open' : '')}>
+        <a className="brand" href="/teacher/dashboard"><span className="brand-mark"><Icon name="cap"/></span><span>IELTS <b>Practice</b><small>YOUR TEACHING WORKSPACE</small></span></a>
+        <span className="nav-caption">YOUR WORKSPACE</span>
+        <nav aria-label="Main navigation">{links.map(([href,label,icon]) => {const active=pathname===href||pathname.startsWith(href+'/');return <a key={href} href={href} className={active?'active':undefined} aria-current={active?'page':undefined} onClick={()=>setMenu(false)}><Icon name={icon}/>{label}{icon==='attempts'&&pending>0&&<span className="nav-count">{pending}</span>}</a>;})}</nav>
+        <div className="sidebar-bottom"><p className="muted">Create an exam. Export a private link. Review each learner session.</p><button className="sidebar-signout" onClick={signOut}><Icon name="logout"/>Sign out</button></div>
       </aside>
-      <div className="teacher-main">
-        <header className="teacher-topbar"><button className="mobile-menu" aria-label={menu ? 'Close navigation' : 'Open navigation'} onClick={() => setMenu(!menu)}>☰</button><span>Teacher workspace</span><strong>{data.user.fullName}</strong></header>
-        <main id="main-content" className="teacher-content">
+      <div className="app-main">
+        <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><span className="breadcrumb">Teacher workspace</span></div><div className="topbar-right"><span className="today">{new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span className="profile-label"><strong>{data.user.fullName}</strong><small>{data.user.username}</small></span></div></header>
+        <main id="main-content" className="page-container">
           {error && <p className="field-error" role="alert">{error}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}
           {children}
-        </main>
+        </main><footer className="app-footer"><span>IELTS Practice</span><span>Personal practice, thoughtful feedback.</span></footer>
       </div>
     </div>
     <ConfirmDialog confirmation={confirmation} close={close} confirm={() => { const action = confirmation?.action; close(); if (action) void action(); }} />

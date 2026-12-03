@@ -51,7 +51,7 @@ export default function JoinForm({token}) {
     event.preventDefault();if(starting.current)return;starting.current=true;setBusy(true);setError('');
     try{const attempt=await begin(token,learner);go(attempt._id);}catch(cause){setError(cause.message);}finally{starting.current=false;setBusy(false);}
   };
-  const field=(name,label,props)=><div key={name}><label htmlFor={name}>{label}</label><input id={name} name={name} {...props} value={learner[name]} onChange={e=>setLearner(prev=>({...prev,[name]:e.target.value}))}/></div>;
+  const field=(name,label,props)=><div key={name}><label className="field-label" htmlFor={name}>{label}</label><input id={name} name={name} {...props} value={learner[name]} onChange={e=>setLearner(prev=>({...prev,[name]:e.target.value}))}/></div>;
   const valid=learner.fullName.trim().length>=2&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(learner.email.trim());
   return <>
     {loading&&<p role="status">Opening your exam…</p>}
@@ -61,7 +61,7 @@ export default function JoinForm({token}) {
       {field('email','Email',{required:true,type:'email',maxLength:254,autoComplete:'email'})}
       {field('phone','Phone (optional)',{type:'tel',maxLength:40,autoComplete:'tel'})}
       {field('className','Class (optional)',{maxLength:120})}
-      <button className="btn" disabled={!valid||busy} type="submit">{busy?'Starting…':'Start exam'}</button></form></>:<p>This link has already been used. Return to the same browser where you started, or ask your teacher for a new link.</p>}</>}
+      <button className="btn login-submit" disabled={!valid||busy} type="submit">{busy?'Starting…':'Start exam'}</button></form></>:<p>This link has already been used. Return to the same browser where you started, or ask your teacher for a new link.</p>}</>}
     {error&&<p role="alert" className="field-error">{error}</p>}
   </>;
 }
