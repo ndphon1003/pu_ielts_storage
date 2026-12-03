@@ -263,3 +263,6 @@ td small {font-size:12px}
 @media(max-width:1350px){.reading-workspace .matching-board{grid-template-columns:1fr}}
 @media(max-width:1000px){.matching-author-grid,.matching-board{grid-template-columns:1fr}}
 @media(max-width:760px){.structured-builder,.matching-bank,.matching-prompts{padding:12px}.builder-table td{min-width:155px}.learner-completion-table td{padding:10px;font-size:13px}}
+
+.matching-drop-button[aria-disabled=true]{cursor:default}
+.matching-target.ready .matching-drop-button{cursor:pointer}

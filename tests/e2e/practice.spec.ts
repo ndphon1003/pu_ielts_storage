@@ -418,6 +418,11 @@ test('teacher authors native Reading formats and guest answers survive reload on
   page.once('dialog', dialog => dialog.accept());
   await tableBuilder.getByRole('button', { name: 'Delete column 3', exact: true }).click();
   await expect(tableBuilder.getByLabel('Row 3, column 3', { exact: true })).toHaveCount(0);
+  await tableBuilder.getByRole('button', { name: 'Add row', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 4, column 1', { exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await tableBuilder.getByRole('button', { name: 'Delete row 4', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 4, column 1', { exact: true })).toHaveCount(0);
   await expect(groups.nth(2).getByText('2 answer slots created.', { exact: false })).toBeVisible();
   await groups.nth(2).getByText('Preview this question group').click();
   await expect(groups.nth(2).getByRole('textbox', { name: 'Answer 4', exact: true })).toBeVisible();
