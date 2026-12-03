@@ -471,8 +471,31 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(page.getByRole('textbox', { name: 'Answer 3', exact: true })).toHaveValue('nine');
   await expect(page.getByRole('textbox', { name: 'Answer 4', exact: true })).toHaveValue('eight');
   await expect(page.getByRole('textbox', { name: 'Answer 5', exact: true })).toHaveValue('library');
+  const divider = page.getByRole('separator', {name:'Resize reading passage and questions'});
+  const passage = page.getByRole('article', {name:'Reading passage'});
+  await expect(divider).toHaveAttribute('aria-valuenow','50');
+  await divider.scrollIntoViewIfNeeded();
+  const originalWidth = (await passage.boundingBox())!.width;
+  const handle = (await divider.boundingBox())!;
+  await page.mouse.move(handle.x+handle.width/2, handle.y+Math.min(handle.height/2,50));
+  await page.mouse.down();
+  await page.mouse.move(handle.x+handle.width/2+80,handle.y+Math.min(handle.height/2,50),{steps:8});
+  await page.mouse.up();
+  expect((await passage.boundingBox())!.width).toBeGreaterThan(originalWidth);
+  await divider.focus();
+  await divider.press('Home');
+  await expect(divider).toHaveAttribute('aria-valuenow','30');
+  await divider.press('End');
+  await expect(divider).toHaveAttribute('aria-valuenow','70');
+  await divider.press('Enter');
+  await expect(divider).toHaveAttribute('aria-valuenow','50');
+  const choices = page.getByRole('group', {name:'Choices for question 1'});
+  const firstChoice = await choices.locator('label').nth(0).boundingBox();
+  const secondChoice = await choices.locator('label').nth(1).boundingBox();
+  expect(secondChoice!.y).toBeGreaterThanOrEqual(firstChoice!.y+firstChoice!.height);
   await page.screenshot({ path: 'test-results/reading-formats-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(divider).toBeHidden();
   await page.screenshot({ path: 'test-results/reading-formats-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
