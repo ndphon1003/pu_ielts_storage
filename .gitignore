@@ -6,7 +6,6 @@
 node_modules/
 dist/
 server-dist/
-.angular/
 .next/
 coverage/
 backend/uploads/

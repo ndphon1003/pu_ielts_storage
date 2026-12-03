@@ -2,7 +2,7 @@
 
 Reading and Listening groups store a versioned question format separately from their answer type. The API returns `formatCode` and `formatVersion`; saving an existing draft keeps that format version. Legacy payloads containing only `type` remain accepted. Published exams and student answer IDs retain their existing behavior.
 
-Run `cd backend` then `npm run db:init` when updating an existing installation. Initialization only inserts missing formats. Summary completion v2 adds Listening support; v1 and exams referencing v1 are preserved.
+Run `npm run db:init` from the repository root when updating an existing installation. Initialization only inserts missing formats. Summary completion v2 adds Listening support; v1 and exams referencing v1 are preserved.
 
 ## Available formats
 
@@ -33,4 +33,4 @@ This is an Academic practice workflow. It does not introduce General Training ex
 
 ## Validation
 
-Backend contract tests compare the frontend catalogue with every seeded format, test legacy requests, and round-trip each format through parsing and serialization. The MongoDB format test checks migration compatibility, persistence and answer submission for every supported format. Browser tests cover authoring, publication, shared matching choices, inline table answers, image labels, reload persistence, mobile layout and Part 2 timing.
+Backend contract tests compare the active Next.js catalogue with every seeded format, test legacy requests, and round-trip each format through parsing and serialization. The MongoDB format test checks migration compatibility, persistence and answer submission for every supported format. Browser tests cover authoring, publication, shared matching choices, inline table answers, image labels, reload persistence, mobile layout and Part 2 timing.

@@ -5,7 +5,7 @@ import { QuestionFormatModel, ExamModel } from '../src/models/index.js';
 import { questionFormats } from '../src/seeds/common.seed.js';
 import { parseExamPayload, serializeExams } from '../src/services/exam.service.js';
 import { assertQuestionLayout } from '../src/models/validation/question-layout.js';
-import { QUESTION_FORMATS } from '../../frontend/src/app/core/models/question-formats.ts';
+import { QUESTION_FORMATS } from '../../lib/exam-model.mjs';
 
 test('every frontend format has a matching seed and survives API/model serialization', async context => {
   const formats = questionFormats.map(({ code, version = 1, ...config }) => new QuestionFormatModel({ code, version, name: code, config }));

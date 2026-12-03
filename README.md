@@ -18,7 +18,7 @@ Only the teacher has an authenticated account. Teacher credentials are not store
 One Next.js application (React UI and Node.js Route Handlers) with MongoDB.
 Requires Node.js 22+.
 
-Copy root `.env.example` to `.env` and configure database credentials, JWT secret (at least 32 bytes) and teacher credentials. Never commit secrets. A previous backend/.env is accepted as a fallback during migration.
+Copy root `.env.example` to `.env` and configure database credentials, JWT secret (at least 32 bytes) and teacher credentials. Never commit secrets. The root `.env` is the only local environment file.
 
     npm install
     npm run db:init
@@ -42,7 +42,7 @@ Database initialization also runs when the Next.js API first connects. It copies
 
 The session link is single-use for claiming a session. After the claim, the browser receives a separate session credential. Someone opening an already-claimed invitation in another browser cannot read the learner's answers. Clearing browser storage removes the ability to resume that session; the teacher can still review saved work and export a new invitation. Unpublishing an exam blocks unused invitations while keeping started sessions available. Revoking a session blocks both its invitation and its learner credential.
 
-Exam images, Listening media and Speaking recordings use the configured media storage. Local development defaults to the existing backend/uploads directory; cloud deployment should use private R2 storage.
+Exam images, Listening media and Speaking recordings use the configured media storage. Local development defaults to `uploads/`; cloud deployment should use private R2 storage. Existing installations: keep `UPLOAD_DIRECTORY=backend/uploads` in the root `.env` if that directory contains your media, or copy all files (including `.owner` sidecars) to `uploads/` before changing the setting. Back up the files and root `.env` before updating. The removed legacy source folders are not required to run Next.js.
 
 ## Validation
 
@@ -54,4 +54,4 @@ Exam images, Listening media and Speaking recordings use the configured media st
 
 Set RUN_DB_TESTS=1 for MongoDB integration tests. Use a separate test MongoDB instance; tests create and remove their own randomly named test database.
 
-For Render Free use a private Cloudflare R2 bucket: set MEDIA_STORAGE=r2 and R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY. Never enable public bucket access. The API issues short-lived scoped media tickets and checks learner ownership. To move existing uploads, configure R2 locally and run npm run media:migrate; originals are retained. R2 deployment has not yet been verified with real credentials. Do not deploy the draft until the current CI checks and migration review pass. See [migration status](docs/nextjs-migration.md) and [IELTS question formats](docs/question-formats.md).
+For Render Free use a private Cloudflare R2 bucket: set MEDIA_STORAGE=r2 and R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY. Never enable public bucket access. The API issues short-lived scoped media tickets and checks learner ownership. To move existing uploads, configure R2 locally and run npm run media:migrate; originals are retained. R2 deployment has not yet been verified with real credentials. Review the current CI checks and verify your storage configuration before deploying. See [migration status](docs/nextjs-migration.md) and [IELTS question formats](docs/question-formats.md).

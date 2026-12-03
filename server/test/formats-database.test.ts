@@ -6,7 +6,7 @@ import { settings } from '../src/core/config.js';
 import { initializeDatabase } from '../src/core/initialize-database.js';
 import { QuestionFormatModel, ExamFormatModel, ExamModel, AttemptModel } from '../src/models/index.js';
 import { parseExamPayload, serializeExams } from '../src/services/exam.service.js';
-import { QUESTION_FORMATS } from '../../frontend/src/app/core/models/question-formats.ts';
+import { QUESTION_FORMATS } from '../../lib/exam-model.mjs';
 
 test('format migration preserves v1; every format persists and accepts answers in MongoDB', { skip: process.env.RUN_DB_TESTS !== '1', timeout: 30000 }, async () => {
   const dbName = `pu_ielts_storage_formats_test_${randomUUID().replaceAll('-', '')}`;
