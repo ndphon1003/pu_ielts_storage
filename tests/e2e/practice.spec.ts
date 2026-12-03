@@ -406,7 +406,18 @@ test('teacher authors native Reading formats and guest answers survive reload on
     await headings.nth(index).fill(text);
   await page.getByRole('button', { name: 'Add question group', exact: true }).click();
   await groups.nth(2).getByLabel('Question format').selectOption('TABLE_COMPLETION');
-  await groups.nth(2).getByLabel('Table rows').fill('Place | Opening time\nLibrary | [3]\nGym | [4]');
+  const tableBuilder = groups.nth(2).getByRole('region', { name: 'Table builder' });
+  await groups.nth(2).getByText('Advanced template', { exact: true }).click();
+  await groups.nth(2).getByLabel('Table rows').fill('Place | Opening time\nLibrary | [3]');
+  await groups.nth(2).getByText('Advanced template', { exact: true }).click();
+  await tableBuilder.getByRole('button', { name: 'Add row', exact: true }).click();
+  await tableBuilder.getByLabel('Row 3, column 1', { exact: true }).fill('Gym');
+  await tableBuilder.getByRole('button', { name: 'Add answer to row 3, column 2', exact: true }).click();
+  await tableBuilder.getByRole('button', { name: 'Add column', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 3, column 3', { exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await tableBuilder.getByRole('button', { name: 'Delete column 3', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 3, column 3', { exact: true })).toHaveCount(0);
   await expect(groups.nth(2).getByText('2 answer slots created.', { exact: false })).toBeVisible();
   await groups.nth(2).getByText('Preview this question group').click();
   await expect(groups.nth(2).getByRole('textbox', { name: 'Answer 4', exact: true })).toBeVisible();
@@ -434,6 +445,13 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(page).toHaveURL(/\/teacher\/exams$/);
   await enterGuest(page, await exportLink(page, 'Reading formats coverage'));
   await page.getByRole('radio', { name: 'TRUE', exact: true }).check();
+  const board = page.getByRole('region', { name: 'Matching questions' });
+  await board.getByRole('button', { name: /A Opening the library/ }).dragTo(board.locator('.matching-target').first());
+  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
+  await board.getByRole('button', { name: 'Clear answer 2', exact: true }).click();
+  await board.getByRole('button', { name: /B A new building/ }).click();
+  await board.getByRole('button', { name: 'Place selected option in answer 2', exact: true }).click();
+  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
   await page
     .getByRole('combobox', { name: 'Answer 2', exact: true })
     .selectOption({ label: 'A · Opening the library' });
