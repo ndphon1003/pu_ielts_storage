@@ -1,4 +1,5 @@
 'use client';
+import Icon from './ui-icon';
 import {createContext,useContext,useEffect,useState,useRef} from 'react';
 import {resolveMedia,uploadMedia} from '../lib/media.mjs';
 
@@ -13,7 +14,7 @@ export function MediaImage({src,alt='Question illustration',...props}){const url
 export function MediaPlayer({src,label='Listening recording'}){
  const url=useMedia(src);
  if(!src)return <p>No audio or video attached to this section yet.</p>;
- return <div className="media-player"><small>{label}</small>{/\.(mp4|video\.webm|mov|ogv)(?:[?#]|$)/i.test(src)?<video controls preload="metadata" src={url||undefined}/>:<audio controls preload="metadata" src={url||undefined}/>}</div>;
+ return <div className="audio-player"><span className="audio-player-icon"><Icon name="listening"/></span><div><small>{label}</small>{/\.(mp4|video\.webm|mov|ogv)(?:[?#]|$)/i.test(src)?<video controls preload="metadata" src={url||undefined}/>:<audio controls preload="metadata" src={url||undefined}/>}</div></div>;
 }
 export function Upload({token,accept='image/png,image/jpeg,image/webp',label='Upload file',onUploaded,lock,disabled=false}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -23,7 +24,7 @@ export function Upload({token,accept='image/png,image/jpeg,image/webp',label='Up
  setBusy(true);setError('');
  try{onUploaded(await uploadMedia(file,token));}catch(cause){setError(cause.message);}finally{setBusy(false);lock?.release();}
  };
- return <div className="upload-control"><label>{busy?'Saving file…':label}<input type="file" accept={accept} disabled={busy||disabled} onChange={change}/></label>{error&&<p className="field-error" role="alert">{error}</p>}</div>;
+ return <div className="upload-control"><label className="file-uploader"><Icon name="upload"/><strong>{busy?'Saving file…':label}</strong><input type="file" accept={accept} disabled={busy||disabled} onChange={change}/></label>{error&&<p className="field-error" role="alert">{error}</p>}</div>;
 }
 export function Recorder({value,token,onChange,lock,preparationSeconds=0,limitSeconds=300,disabled=false}){
  const [remaining,setRemaining]=useState(0),[prepared,setPrepared]=useState(false),[recording,setRecording]=useState(false),[seconds,setSeconds]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
