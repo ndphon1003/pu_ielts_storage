@@ -525,3 +525,18 @@ test('Listening guest session loads its audio without requiring a login', async 
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Answer 1', exact: true })).toHaveValue('library');
 });
+
+test('exam status segmented filter updates the exam list and supports narrow screens', async ({page}) => {
+  await teacherLogin(page);
+  await page.goto('/teacher/exams');
+  const filters = page.getByRole('group', {name:'Filter exams by status'});
+  await expect(filters.getByRole('button', {name:'All exams', exact:true})).toHaveAttribute('aria-pressed','true');
+  await filters.getByRole('button', {name:'Drafts', exact:true}).click();
+  await expect(filters.getByRole('button', {name:'Drafts', exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('row').filter({hasText:'Draft practice'})).toBeVisible();
+  await filters.getByRole('button', {name:'Published', exact:true}).click();
+  await expect(page.getByRole('row').filter({hasText:'Draft practice'})).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
+  await expect(filters.getByRole('button', {name:'Unpublished', exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

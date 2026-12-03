@@ -266,3 +266,35 @@ td small {font-size:12px}
 
 .matching-drop-button[aria-disabled=true]{cursor:default}
 .matching-target.ready .matching-drop-button{cursor:pointer}
+
+/* Exam library: independent segmented filter, not the legacy Angular tab class. */
+.exam-filter-toolbar {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:16px; margin:24px 0 20px;
+}
+.exam-status-filter {
+  display:flex; align-items:stretch; gap:4px;
+  padding:4px; border:1px solid var(--line); border-radius:10px;
+  background:#eaf0f8; max-width:100%;
+}
+.exam-status-filter button {
+  appearance:none; display:flex; justify-content:center; align-items:center;
+  flex:1 0 auto; min-height:36px; padding:8px 15px;
+  border:1px solid transparent; border-radius:7px; background:transparent;
+  color:#536783; font:inherit; font-size:13px; line-height:1.4;
+  font-weight:600; white-space:nowrap; cursor:pointer;
+}
+.exam-status-filter button:hover {background:#f6f9fe;color:#285fb8}
+.exam-status-filter button[aria-pressed=true] {
+  background:#fff; color:#2058c1; border-color:#d5e2f6;
+  box-shadow:0 1px 3px #20395d12;
+}
+.exam-status-filter button:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+.exam-filter-toolbar > .search-field {width:min(100%,280px);margin:0}
+.exam-filter-toolbar > .search-field input {width:100%;min-width:0;font-size:13px}
+@media(max-width:760px) {
+  .exam-filter-toolbar {gap:12px;margin:20px 0 16px}
+  .exam-status-filter {width:100%;overflow-x:auto}
+  .exam-status-filter button {padding:8px 10px;font-size:12px;flex:1 0 auto}
+  .exam-filter-toolbar > .search-field {width:100%}
+}
