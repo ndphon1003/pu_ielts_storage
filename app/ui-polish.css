@@ -254,12 +254,39 @@ td small {font-size:12px}
 .matching-drop-button:disabled{opacity:1;cursor:default}
 .matching-drop-button .ui-icon{width:15px;height:15px}
 .matching-question select{margin-top:8px;min-height:36px;font-size:12px!important}
-.learner-completion-table{width:100%;min-width:0!important;border-collapse:collapse;table-layout:auto}
-.learner-completion-table td{padding:13px;vertical-align:middle;border:1px solid var(--line);color:var(--ink);font-size:14px;overflow-wrap:anywhere}
-.learner-completion-table .table-heading-cell{background:#edf3fc;font-weight:650}
-.learner-completion-table .inline-answer{white-space:normal;max-width:100%}
-.learner-completion-table .compact-question{width:8rem;min-width:4rem}
-.learner-completion-table .compact-question input,.learner-completion-table .compact-question select{max-width:100%;width:100%}
+.learner-table-scroll {
+  width:100%; min-width:0; max-width:100%;
+  overflow-x:auto; overscroll-behavior-x:contain;
+  scrollbar-width:auto; scrollbar-color:#a4b5cb #f0f4fa;
+}
+.learner-table-scroll:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+.learner-completion-table {
+  width:max-content; min-width:100%; max-width:none;
+  border-collapse:collapse; table-layout:auto;
+}
+.learner-completion-table td {
+  min-width:96px; max-width:260px; padding:13px;
+  vertical-align:middle; border:1px solid var(--line);
+  color:var(--ink); font-size:14px;
+  white-space:normal; overflow-wrap:break-word; word-break:normal;
+}
+.learner-completion-table .table-heading-cell {background:#edf3fc;font-weight:650}
+.learner-completion-table .table-short-cell {white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.learner-completion-table .table-answer-cell {min-width:200px}
+.learner-completion-table .inline-answer {
+  display:inline-flex;align-items:baseline;gap:6px;
+  white-space:nowrap;max-width:none;vertical-align:middle;
+}
+.learner-completion-table .inline-answer>strong {flex-shrink:0;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.learner-completion-table .compact-question {
+  flex:0 0 132px;width:132px;min-width:132px;max-width:none;
+  padding:0;margin:0;
+}
+.learner-completion-table .compact-question .answer-input,
+.learner-completion-table .compact-question select {
+  max-width:100%;width:100%;min-width:0;margin:0;
+}
+.learner-completion-table .compact-question small {white-space:nowrap}
 @media(max-width:1350px){.reading-workspace .matching-board{grid-template-columns:1fr}}
 @media(max-width:1000px){.matching-author-grid,.matching-board{grid-template-columns:1fr}}
 @media(max-width:760px){.structured-builder,.matching-bank,.matching-prompts{padding:12px}.builder-table td{min-width:155px}.learner-completion-table td{padding:10px;font-size:13px}}
