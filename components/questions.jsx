@@ -1,4 +1,6 @@
 'use client';
+import MatchingBoard from './matching-board';
+import {tableRows} from '../lib/table-builder.mjs';
 import {effectiveQuestions,questionFormat} from '../lib/exam-model.mjs';
 import {MediaImage,MediaPlayer,Recorder} from './exam-media';
 const words=text=>text?.trim().split(/\s+/).filter(Boolean).length??0;
@@ -18,8 +20,11 @@ export function Question({question:q,answer={},onChange=()=>{},compact=false,rea
  </div>;
 }
 export function QuestionGroup({group,answers={},onChange=()=>{},readOnly=false,token,lock}){
- const qs=effectiveQuestions(group),shared=!!questionFormat(group)?.sharedOptions;
+ const qs=effectiveQuestions(group),format=questionFormat(group),shared=!!format?.sharedOptions;
+ if(format?.code.startsWith('MATCHING')&&(!group.layout||group.layout==='LIST'))return <MatchingBoard key={group._id} group={group} questions={qs} answers={answers} onChange={onChange} readOnly={readOnly}/>;
  const render=(q,compact=false)=><Question key={q._id} question={q} answer={answers[q._id]} compact={compact} readOnly={readOnly} onChange={a=>onChange(q._id,a)} token={token} lock={lock}/>;
+ const renderCell=(cell)=>cell.split(/(\[\d+\])/g).map((part,k)=>{const match=/^\[(\d+)\]$/.exec(part),q=match&&qs.find(q=>q.numbers[0]===Number(match[1]));return q?<span key={k} className="inline-answer"><strong>{q.numbers[0]}.</strong>{render(q,true)}</span>:<span key={k}>{part}</span>;});
+ if(group.layout==='TABLE')return <div className="question-group">{shared&&<div className="shared-choice-bank" aria-label="Shared answer choices">{qs[0]?.options.map(o=><p key={o.id}><strong>{o.label}.</strong> {o.text}</p>)}</div>}<div className="learner-table-scroll"><table className="learner-completion-table" aria-label="Table completion"><tbody>{tableRows(group.template).map((row,i)=><tr key={i}>{row.map((cell,j)=><td className={i===0&&!/\[\d+\]/.test(cell)?'table-heading-cell':undefined} key={j}>{renderCell(cell)}</td>)}</tr>)}</tbody></table></div></div>;
  return <div className="question-group">
  {shared&&<div className="shared-choice-bank" aria-label="Shared answer choices">{qs[0]?.options.map(o=><p key={o.id}><strong>{o.label}.</strong> {o.text}</p>)}</div>}
  {(!group.layout||group.layout==='LIST')?qs.map(q=><div key={q._id}>{shared&&<p><strong>{q.numbers[0]}.</strong> {q.content.text}</p>}{render(q,shared)}</div>):group.layout==='DIAGRAM'?<div className="labelled-diagram"><MediaImage src={group.content.imageUrls[0]} alt="Map, plan or diagram to label"/>{(group.labelPositions??[]).map(pos=>{const q=qs.find(q=>q._id===pos.questionId);return q&&<div className="diagram-answer" key={q._id} style={{left:'clamp(0px, '+pos.x+'%, calc(100% - 7rem))',top:'clamp(0px, '+pos.y+'%, calc(100% - 3rem))'}}>{render(q,true)}</div>;})}</div>:<div className={'completion-layout '+(group.layout==='TABLE'?'completion-table':group.layout==='FLOW_CHART'?'completion-flow':'')} role={group.layout==='TABLE'?'table':undefined}>{(group.template??'').split('\n').map((row,i)=><div key={i} className="completion-row" role={group.layout==='TABLE'?'row':undefined}>{(group.layout==='TABLE'?row.split('|'):[row]).map((cell,j)=><div key={j} className="completion-cell" role={group.layout==='TABLE'?'cell':undefined}>{cell.split(/(\[\d+\])/g).map((part,k)=>{const match=/^\[(\d+)\]$/.exec(part);const q=match&&qs.find(q=>q.numbers[0]===Number(match[1]));return q?<span key={k} className="inline-answer"><strong>{q.numbers[0]}.</strong>{render(q,true)}</span>:<span key={k}>{part}</span>;})}</div>)}</div>)}</div>}

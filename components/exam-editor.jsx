@@ -1,5 +1,7 @@
 'use client';
 import Icon from './ui-icon';
+import TableBuilder from './table-builder';
+import {isVisualTable} from '../lib/table-builder.mjs';
 import {useState,useRef,useEffect,useMemo} from 'react';
 import {useTeacher,ConfirmDialog} from '../app/teacher/teacher-provider';
 import {teacherRequest,teacherToken} from '../lib/client-api.mjs';
@@ -29,7 +31,7 @@ function Options({values,edit,shared=false}){
 }
 function GroupEditor({exam,group,skill,edit,remove,token,lock,setError}){
  const f=questionFormat(group),[preview,setPreview]=useState(false),[answers,setAnswers]=useState({});
- const structured=templateDriven(group);
+ const structured=templateDriven(group),visualTable=isVisualTable(group),matching=!!f?.code.startsWith('MATCHING')&&(!group.layout||group.layout==='LIST');
  return <article className="editor-group card">
  <div className="actions"><strong>Question group · {group.questions.map(q=>q.numbers.join('–')).join(', ')}</strong><button onClick={remove}>Remove question group</button></div>
  <label className="editor-field">Question format<select value={group.formatCode??(group.type==='TEXT'?'SHORT_ANSWER':group.type)} onChange={e=>edit(()=>setFormat(exam,group,e.target.value,skill))}>{QUESTION_FORMATS.filter(f=>f.skills.includes(skill)).map(f=><option key={f.code} value={f.code}>{f.label}</option>)}</select></label>
@@ -38,16 +40,17 @@ function GroupEditor({exam,group,skill,edit,remove,token,lock,setError}){
  <TextField label="Question group text" value={group.content.text} onChange={v=>edit(()=>group.content.text=v)} multiline rows={2}/>
  <Attachments value={group.content} edit={edit} token={token} lock={lock} alt="Question group image"/>
  {group.type==='TEXT'&&<TextField label="Word limit" type="number" min="1" max="100" value={group.wordLimit??''} onChange={v=>edit(()=>{group.wordLimit=v===''?undefined:Number(v);if(/^Write NO MORE THAN \d+ WORDS for each answer\.$/.test(group.instructions))group.instructions=v?'Write NO MORE THAN '+v+' WORDS for each answer.':'Write your answer for each question.';})}/>}
- {f?.sharedOptions&&!f.preset&&<fieldset><legend>Shared answer choices</legend><Options shared values={group.options??(group.options=[])} edit={edit}/></fieldset>}
- {group.layout&&group.layout!=='LIST'&&group.layout!=='DIAGRAM'&&<label className="editor-field">{group.layout==='TABLE'?'Table rows':group.layout==='FLOW_CHART'?'Flow chart steps':'Completion text'}<textarea rows={5} value={group.template??''} onChange={e=>edit(()=>{group.template=e.target.value;syncTemplateQuestions(exam,group);})} onBlur={()=>edit(()=>{if(syncTemplateQuestions(exam,group,true)==='protected')setError('A removed answer has its own prompt or attachment. Remove it explicitly or restore its number.');})}/><small>Use [number] for each answer slot, starting at [{firstQuestionNumber(exam,group)}]. Separate table columns with |.</small>{structured&&<small>{group.questions.length} answer slots created.</small>}</label>}
- {group.questions.map(q=><div className="editor-question" key={q._id}><div className="actions"><strong>Question {q.numbers.join('–')}</strong><button onClick={()=>edit(()=>removeQuestion(exam,group,q))}>Remove question</button></div>
+ <div className={matching?'matching-author-grid':undefined}>{f?.sharedOptions&&!f.preset&&<fieldset className={matching?'matching-author-bank':undefined}><legend>Shared answer choices</legend>{matching&&<p className="builder-hint">Create the answer cards learners can drag onto questions. Add extra options as distractors.</p>}<Options shared values={group.options??(group.options=[])} edit={edit}/></fieldset>}
+ {visualTable&&<TableBuilder exam={exam} group={group} edit={edit} setError={setError}/>}
+ {group.layout&&group.layout!=='LIST'&&group.layout!=='DIAGRAM'&&<details className="template-editor" open={visualTable?undefined:true}><summary>{visualTable?'Advanced template':'Edit completion template'}</summary><label className="editor-field">{group.layout==='TABLE'?'Table rows':group.layout==='FLOW_CHART'?'Flow chart steps':'Completion text'}<textarea rows={5} value={group.template??''} onChange={e=>edit(()=>{group.template=e.target.value;syncTemplateQuestions(exam,group);})} onBlur={()=>edit(()=>{if(syncTemplateQuestions(exam,group,true)==='protected')setError('A removed answer has its own prompt or attachment. Remove it explicitly or restore its number.');})}/><small>Use [number] for each answer slot, starting at [{firstQuestionNumber(exam,group)}]. Separate table columns with |.</small>{structured&&!visualTable&&<small>{group.questions.length} answer slots created.</small>}</label></details>}
+ <div className={matching?'matching-author-prompts':undefined}>{matching&&<div className="matching-author-title"><span className="eyebrow">MATCHING ITEMS</span><h3>Question prompts</h3><p className="builder-hint">Each item receives one answer from the shared bank.</p></div>}{group.questions.map(q=><div className="editor-question" key={q._id}><div className="actions"><strong>Question {q.numbers.join('–')}</strong><button onClick={()=>edit(()=>removeQuestion(exam,group,q))}>Remove question</button></div>
  <TextField label={'Question '+q.numbers[0]+' prompt'} value={q.content.text} onChange={v=>edit(()=>q.content.text=v)} multiline rows={2}/>
  <Attachments value={q.content} edit={edit} token={token} lock={lock}/>
  {group.type!=='TEXT'&&!f?.sharedOptions&&!f?.preset&&<Options values={q.options} edit={edit}/>}
  {group.type==='MULTIPLE_CHOICE'&&<TextField label="Required selections" type="number" min="2" max={Math.max(2,q.options.length)} value={q.requiredSelections??2} onChange={v=>edit(()=>{q.requiredSelections=Math.min(20,Math.max(2,Number(v)||2));renumber(exam);})}/>}
  {group.layout==='DIAGRAM'&&(()=>{const p=group.labelPositions?.find(p=>p.questionId===q._id);return p?<div className="option-row"><TextField label="horizontal %" type="number" min="0" max="100" value={p.x} onChange={v=>edit(()=>p.x=Number(v))}/><TextField label="Vertical %" type="number" min="0" max="100" value={p.y} onChange={v=>edit(()=>p.y=Number(v))}/></div>:<button onClick={()=>edit(()=>syncPositions(group))}>Add position</button>;})()}
  </div>)}
- <button onClick={()=>edit(()=>addQuestion(exam,group))}>Add question</button>
+ <button className="btn btn-secondary btn-small" onClick={()=>edit(()=>addQuestion(exam,group))}><Icon name="plus"/>Add question</button></div></div>
  <details open={preview} onToggle={e=>setPreview(e.currentTarget.open)}><summary>Preview this question group</summary>{preview&&<QuestionGroup group={group} answers={answers} onChange={(id,a)=>setAnswers(prev=>({...prev,[id]:a}))} token={token} lock={lock}/>}</details>
  </article>;
 }
