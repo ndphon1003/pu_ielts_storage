@@ -451,36 +451,18 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await enterGuest(page, await exportLink(page, 'Reading formats coverage'));
   await page.getByRole('radio', { name: 'TRUE', exact: true }).check();
   const board = page.getByRole('region', { name: 'Matching questions' });
-  // Keep both ends in view inside the independently scrolling Reading panel.
-  const source = board.getByRole('button', { name: /A Opening the library/ });
-  const target = board.locator('.matching-target').first();
-  await target.scrollIntoViewIfNeeded();
-  await source.scrollIntoViewIfNeeded();
-  await expect(source).toBeInViewport();
-  await expect(target).toBeInViewport();
-  const from = (await source.boundingBox())!;
-  const to = (await target.boundingBox())!;
-  const x = to.x + to.width / 2;
-  const y = to.y + to.height / 2;
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  try {
-    await page.mouse.move(x, y, { steps: 15 });
-    // Native HTML dragover can require a second mouse movement in Chromium.
-    await page.mouse.move(x + 1, y);
-    await page.mouse.move(x, y);
-  } finally {
-    await page.mouse.up();
-  }
-  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
-  await board.getByRole('button', { name: 'Clear answer 2', exact: true }).click();
-  await board.getByRole('button', { name: /B A new building/ }).click();
-  await board.getByRole('button', { name: 'Place selected option in answer 2', exact: true }).click();
-  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
-  await page
-    .getByRole('combobox', { name: 'Answer 2', exact: true })
-    .selectOption({ label: 'A · Opening the library' });
-  const matching = await page.getByRole('combobox', { name: 'Answer 2', exact: true }).inputValue();
+  const answer = board.getByRole('combobox', { name: 'Answer 2', exact: true });
+  await expect(board.getByRole('combobox')).toHaveCount(1);
+  await expect(board.locator('[draggable="true"], .matching-target')).toHaveCount(0);
+  await expect(answer).toHaveValue('');
+  await answer.selectOption({ label: 'B · A new building' });
+  await expect(answer).not.toHaveValue('');
+  await expect(answer.locator('option:checked')).toHaveText('B · A new building');
+  await answer.selectOption('');
+  await expect(answer).toHaveValue('');
+  await answer.selectOption({ label: 'A · Opening the library' });
+  const matching = await answer.inputValue();
+  await expect(answer.locator('option:checked')).toHaveText('A · Opening the library');
   await page.getByRole('textbox', { name: 'Answer 3', exact: true }).fill('nine');
   await page.getByRole('textbox', { name: 'Answer 4', exact: true }).fill('eight');
   await page.getByRole('textbox', { name: 'Answer 5', exact: true }).fill('library');
@@ -523,6 +505,7 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await page.screenshot({ path: 'test-results/reading-formats-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(divider).toBeHidden();
+  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).toHaveValue(matching);
   await page.screenshot({ path: 'test-results/reading-formats-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
