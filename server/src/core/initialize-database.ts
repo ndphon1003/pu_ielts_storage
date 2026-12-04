@@ -26,9 +26,10 @@ export async function migrateLegacyAttempts(): Promise<void> {
     });
   }
 }
-export async function initializeDatabase(): Promise<void> {
+/** Initialize the current schema; legacy data upgrades require explicit opt-in. */
+export async function initializeDatabase({ migrateLegacy = false }: { migrateLegacy?: boolean } = {}): Promise<void> {
   for (const model of [CommonModel, ExamModel, AttemptModel]) await model.createCollection();
-  await migrateLegacyAttempts();
+  if (migrateLegacy) await migrateLegacyAttempts();
   for (const model of [CommonModel, ExamModel, AttemptModel]) await model.createIndexes();
   await seedCommonFormats();
 }

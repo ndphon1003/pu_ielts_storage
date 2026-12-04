@@ -4,7 +4,7 @@ All application routes are now implemented in React / Next App Router. The produ
 
 ## Compatibility
 
-- Existing MongoDB collection names, schemas and data migration are retained.
+- The current MongoDB collections (`common`, `exams`, `attempts`) and schemas are retained. Default initialization only creates collections and indexes and seeds missing formats. Historical student-account migration is opt-in via `npm run db:migrate:legacy` after a backup and before serving traffic; it is unnecessary for new installations.
 - Existing /api/v1 URLs, teacher token, guest invitation and session credentials, and exam IDs remain supported.
 - The API receives Web Requests, enforces a 2 MB streamed JSON limit, and keeps upload MIME validation and 25 MB / 500 MB limits. Local and private R2 media reads support byte ranges for listening playback. New recordings carry the session owner, and media access is issued as expiring per-file tickets after teacher or learner authorization.
 - New uploads return a same-origin relative path. Existing absolute media URLs are still accepted by exam validation.
@@ -20,4 +20,4 @@ One Render Web Service, root directory repository root, npm ci --include=dev && 
 - The root npm lockfile is recovered from that CI run and committed. CI and Render use `npm ci` for reproducible dependency installs.
 - The matching browser test uses explicit pointer movements to exercise native drag-and-drop, retaining the assertion and the tap/select and save/reload checks. Re-run all checks on the updated PR before merging; a green result is not assumed.
 - Verify R2 on a real private bucket (CI uses local storage); existing local media must be copied before switching storage. No production account or bucket credentials are configured by this PR.
-- Back up the database and media before deploying the migration. No main merge yet.
+- Back up any existing database and media before upgrading. The Next.js migration was merged in PR #1; check the latest CI for subsequent changes.
