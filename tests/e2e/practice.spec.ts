@@ -625,3 +625,57 @@ test('exam status segmented filter updates the exam list and supports narrow scr
   await expect(filters.getByRole('button', {name:'Unpublished', exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('learner highlights support H R C D, survive reload and never intercept typing', async ({page})=>{
+ const first=await startGuest(page,'Reading practice');
+ const passage=page.getByRole('article',{name:'Reading passage'});
+ const toolbar=page.getByRole('group',{name:'Text highlighting'});
+ await expect(toolbar.getByRole('button',{name:'Highlight (H)',exact:true})).toBeEnabled();
+ const select=async(locator,start,end)=>{
+  await locator.evaluate((el,{start,end})=>{
+   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+   const node=walker.nextNode()!;
+   const range=document.createRange();range.setStart(node,start);range.setEnd(node,end);
+   const selection=window.getSelection()!;selection.removeAllRanges();selection.addRange(range);
+  },{start,end});
+ };
+ const highlighted=()=>page.evaluate(()=>Array.from((CSS as any).highlights.get('ielts-learner-highlight')??[]).map((range:any)=>range.toString()));
+ await select(passage.locator('.passage-text'),0,11);
+ await page.keyboard.press('h');
+ await expect(toolbar.getByRole('button',{name:'Highlight (H)',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect.poll(highlighted).toEqual(['The library']);
+ await page.keyboard.press('d');
+ await expect(toolbar.getByRole('button',{name:'Normal (D)',exact:true})).toHaveAttribute('aria-pressed','true');
+ await select(passage.locator('.passage-text'),4,11);
+ await page.keyboard.press('r');
+ await expect.poll(highlighted).toEqual(['The ']);
+ await page.keyboard.press('d');
+ const prompt=page.locator('.question-label > span');
+ await select(prompt,0,4);
+ await toolbar.getByRole('button',{name:'Highlight (H)',exact:true}).click();
+ await expect.poll(highlighted).toEqual(['The ','When']);
+ await page.keyboard.press('h');
+ await expect(toolbar.getByRole('button',{name:'Normal (D)',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.reload();
+ await expect.poll(highlighted).toEqual(['The ','When']);
+ const answer=page.getByRole('textbox',{name:'Answer 1',exact:true});
+ await answer.focus();await page.keyboard.type('hrcd');
+ await expect(answer).toHaveValue('hrcd');
+ await expect.poll(highlighted).toEqual(['The ','When']);
+ await page.getByRole('button',{name:'Save progress',exact:true}).click();
+ await page.keyboard.press('c');
+ await expect.poll(highlighted).toEqual([]);
+ await page.reload();
+ await expect(answer).toHaveValue('hrcd');
+ await expect.poll(highlighted).toEqual([]);
+ await select(passage.locator('.passage-text'),0,3);
+ await page.keyboard.press('h');
+ await expect.poll(highlighted).toEqual(['The']);
+ await teacherLogin(page);
+ const second=await enterGuest(page,await exportLink(page,'Reading practice'));
+ expect(second).not.toBe(first);
+ await expect(toolbar.getByRole('button',{name:'Highlight (H)',exact:true})).toBeEnabled();
+ await expect.poll(highlighted).toEqual([]);
+ await page.goto('/session/'+first);
+ await expect.poll(highlighted).toEqual(['The']);
+});
