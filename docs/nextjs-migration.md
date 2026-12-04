@@ -18,6 +18,6 @@ One Render Web Service, root directory repository root, npm ci --include=dev && 
 
 - The cleanup commit `7d87735` passed typecheck, unit and MongoDB integration tests, production build and the native Next server smoke test in [CI run 23](https://github.com/ndphon1003/pu_ielts_storage/actions/runs/47150911868). Browser regression tests passed 7/8; the matching drag-and-drop assertion failed.
 - The root npm lockfile is recovered from that CI run and committed. CI and Render use `npm ci` for reproducible dependency installs.
-- The matching browser test uses explicit pointer movements to exercise native drag-and-drop, retaining the assertion and the tap/select and save/reload checks. Re-run all checks on the updated PR before merging; a green result is not assumed.
+- Matching now uses a single dropdown per question instead of drag-and-drop and a duplicate answer field. Browser regression covers choosing, changing, clearing and saving an answer across reload and mobile layout. Check the latest CI before merging.
 - Verify R2 on a real private bucket (CI uses local storage); existing local media must be copied before switching storage. No production account or bucket credentials are configured by this PR.
 - Back up any existing database and media before upgrading. The Next.js migration was merged in PR #1; check the latest CI for subsequent changes.

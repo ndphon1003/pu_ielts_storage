@@ -386,8 +386,11 @@ test('teacher authors native Reading formats and guest answers survive reload on
       .click();
   }
   await page
-    .getByLabel('Passage text')
+    .getByLabel('Passage text', {exact:true})
     .fill('The library opens at nine. The first paragraph describes the library.');
+  await page.getByLabel('Passage text', {exact:true}).selectText();
+  await page.getByRole('group', {name:'Passage text formatting'}).getByRole('button',{name:'Bold',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Passage text live preview'}).locator('strong')).toHaveText('The library opens at nine. The first paragraph describes the library.');
   const groups = page.locator('.editor-group');
   await groups.nth(0).getByLabel('Question format').selectOption('TRUE_FALSE_NOT_GIVEN');
   await groups
@@ -444,46 +447,46 @@ test('teacher authors native Reading formats and guest answers survive reload on
       ),
     });
   await expect(groups.nth(3).getByAltText('Question group image')).toBeVisible();
+  await page.getByRole('button', { name: 'Add question group', exact: true }).click();
+  const inline = groups.nth(4);
+  await inline.getByLabel('Question format').selectOption('NOTE_COMPLETION');
+  await inline.getByLabel('Question layout').selectOption('INLINE');
+  const completion = inline.getByLabel('Completion text', {exact:true});
+  await completion.fill('Library notes\nThe library opens at [6].');
+  await completion.evaluate((el: HTMLTextAreaElement)=>el.setSelectionRange(0, 'Library notes'.length));
+  await inline.getByRole('group',{name:'Completion text formatting'}).getByRole('button',{name:'Heading 1',exact:true}).click();
+  await expect(inline.getByRole('region',{name:'Completion text live preview'}).getByRole('heading',{name:'Library notes'})).toBeVisible();
+  await completion.press('End');
+  await completion.evaluate((el: HTMLTextAreaElement)=>el.setSelectionRange(el.value.length,el.value.length));
+  await inline.getByRole('button',{name:'Insert answer slot',exact:true}).click();
+  await expect(completion).toHaveValue(/\[6\].*\[7\]/s);
+  await expect(inline.getByText('2 answer slots created.',{exact:false})).toBeVisible();
   await page.getByRole('button', { name: 'Preview exam', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to publish' }).click();
   await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
   await expect(page).toHaveURL(/\/teacher\/exams$/);
   await enterGuest(page, await exportLink(page, 'Reading formats coverage'));
+  await expect(page.getByRole('article',{name:'Reading passage'}).locator('.formatted-text strong')).toHaveText('The library opens at nine. The first paragraph describes the library.');
   await page.getByRole('radio', { name: 'TRUE', exact: true }).check();
   const board = page.getByRole('region', { name: 'Matching questions' });
-  // Keep both ends in view inside the independently scrolling Reading panel.
-  const source = board.getByRole('button', { name: /A Opening the library/ });
-  const target = board.locator('.matching-target').first();
-  await target.scrollIntoViewIfNeeded();
-  await source.scrollIntoViewIfNeeded();
-  await expect(source).toBeInViewport();
-  await expect(target).toBeInViewport();
-  const from = (await source.boundingBox())!;
-  const to = (await target.boundingBox())!;
-  const x = to.x + to.width / 2;
-  const y = to.y + to.height / 2;
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  try {
-    await page.mouse.move(x, y, { steps: 15 });
-    // Native HTML dragover can require a second mouse movement in Chromium.
-    await page.mouse.move(x + 1, y);
-    await page.mouse.move(x, y);
-  } finally {
-    await page.mouse.up();
-  }
-  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
-  await board.getByRole('button', { name: 'Clear answer 2', exact: true }).click();
-  await board.getByRole('button', { name: /B A new building/ }).click();
-  await board.getByRole('button', { name: 'Place selected option in answer 2', exact: true }).click();
-  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
-  await page
-    .getByRole('combobox', { name: 'Answer 2', exact: true })
-    .selectOption({ label: 'A · Opening the library' });
-  const matching = await page.getByRole('combobox', { name: 'Answer 2', exact: true }).inputValue();
+  const answer = board.getByRole('combobox', { name: 'Answer 2', exact: true });
+  await expect(board.getByRole('combobox')).toHaveCount(1);
+  await expect(board.locator('[draggable="true"], .matching-target')).toHaveCount(0);
+  await expect(answer).toHaveValue('');
+  await answer.selectOption({ label: 'B · A new building' });
+  await expect(answer).not.toHaveValue('');
+  await expect(answer.locator('option:checked')).toHaveText('B · A new building');
+  await answer.selectOption('');
+  await expect(answer).toHaveValue('');
+  await answer.selectOption({ label: 'A · Opening the library' });
+  const matching = await answer.inputValue();
+  await expect(answer.locator('option:checked')).toHaveText('A · Opening the library');
   await page.getByRole('textbox', { name: 'Answer 3', exact: true }).fill('nine');
   await page.getByRole('textbox', { name: 'Answer 4', exact: true }).fill('eight');
   await page.getByRole('textbox', { name: 'Answer 5', exact: true }).fill('library');
+  await expect(page.locator('.formatted-completion').getByRole('heading',{name:'Library notes'})).toBeVisible();
+  await page.getByRole('textbox',{name:'Answer 6',exact:true}).fill('nine');
+  await page.getByRole('textbox',{name:'Answer 7',exact:true}).fill('books');
   await page.getByRole('button', { name: 'Save progress' }).click();
   await page.reload();
   await expect(page.getByRole('radio', { name: 'TRUE', exact: true })).toBeChecked();
@@ -491,6 +494,8 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(page.getByRole('textbox', { name: 'Answer 3', exact: true })).toHaveValue('nine');
   await expect(page.getByRole('textbox', { name: 'Answer 4', exact: true })).toHaveValue('eight');
   await expect(page.getByRole('textbox', { name: 'Answer 5', exact: true })).toHaveValue('library');
+  await expect(page.getByRole('textbox',{name:'Answer 6',exact:true})).toHaveValue('nine');
+  await expect(page.getByRole('textbox',{name:'Answer 7',exact:true})).toHaveValue('books');
   const divider = page.getByRole('separator', {name:'Resize reading passage and questions'});
   const passage = page.getByRole('article', {name:'Reading passage'});
   await expect(divider).toHaveAttribute('aria-valuenow','50');
@@ -523,6 +528,7 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await page.screenshot({ path: 'test-results/reading-formats-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(divider).toBeHidden();
+  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).toHaveValue(matching);
   await page.screenshot({ path: 'test-results/reading-formats-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,

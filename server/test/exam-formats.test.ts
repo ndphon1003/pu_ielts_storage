@@ -60,3 +60,21 @@ test('structured layouts reject lost, duplicate or unknown slots and invalid dia
   assert.throws(() => assertQuestionLayout({ ...diagram, content: { imageUrls: [] } }), /image/);
   assert.throws(() => assertQuestionLayout({ ...diagram, labelPositions: [{ questionId: 'q1', x: 101, y: 0 }] }), /position/);
 });
+
+test('formatted text survives API parsing and model serialization without a schema migration', async context => {
+  const format = new QuestionFormatModel({ code: 'NOTE_COMPLETION', name: 'Note completion', config: { answerType: 'TEXT', allowedSkills: ['READING'] } });
+  context.mock.method(QuestionFormatModel, 'findOne', () => ({ sort: async () => format }));
+  context.mock.method(QuestionFormatModel, 'find', async () => [format]);
+  const passageText = '::rich-v1::\\n# Heading\\n**Passage content**'.replaceAll('\\n','\n');
+  const instructions = '::rich-v1::\\n**Choose one word.**'.replaceAll('\\n','\n');
+  const template = '::rich-v1::\\n:center: # Notes\\n- **Answer [1]**'.replaceAll('\\n','\n');
+  const parsed = await parseExamPayload({ title: 'Formatted notes', status:'PUBLISHED', reading:{ passages:[{_id:'p',number:1,content:{text:passageText},questionGroups:[{_id:'g',formatCode:'NOTE_COMPLETION',type:'TEXT',layout:'INLINE',instructions,template,questions:[{_id:'q',numbers:[1]}]}]}] } });
+  const document = new ExamModel({...parsed,formatId:new Types.ObjectId()});
+  await document.validate();
+  const [serialized] = await serializeExams([document]);
+  const passage = (serialized!.reading as any).passages[0];
+  assert.equal(passage.content.text,passageText);
+  assert.equal(passage.questionGroups[0].template,template);
+  assert.equal(passage.questionGroups[0].instructions,instructions);
+  assert.equal(passage.questionGroups[0].questions[0]._id,'q');
+});
