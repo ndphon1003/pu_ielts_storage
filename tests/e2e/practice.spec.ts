@@ -388,6 +388,9 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await page
     .getByLabel('Passage text')
     .fill('The library opens at nine. The first paragraph describes the library.');
+  await page.getByLabel('Passage text', {exact:true}).selectText();
+  await page.getByRole('group', {name:'Passage text formatting'}).getByRole('button',{name:'Bold',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Passage text live preview'}).locator('strong')).toHaveText('The library opens at nine. The first paragraph describes the library.');
   const groups = page.locator('.editor-group');
   await groups.nth(0).getByLabel('Question format').selectOption('TRUE_FALSE_NOT_GIVEN');
   await groups
@@ -449,6 +452,7 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
   await expect(page).toHaveURL(/\/teacher\/exams$/);
   await enterGuest(page, await exportLink(page, 'Reading formats coverage'));
+  await expect(page.getByRole('article',{name:'Reading passage'}).locator('.formatted-text strong')).toHaveText('The library opens at nine. The first paragraph describes the library.');
   await page.getByRole('radio', { name: 'TRUE', exact: true }).check();
   const board = page.getByRole('region', { name: 'Matching questions' });
   const answer = board.getByRole('combobox', { name: 'Answer 2', exact: true });

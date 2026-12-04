@@ -1,11 +1,12 @@
 'use client';
 import MatchingBoard from './matching-board';
+import FormattedText from './formatted-text';
 import {tableRows} from '../lib/table-builder.mjs';
 import {effectiveQuestions,questionFormat} from '../lib/exam-model.mjs';
 import {MediaImage,MediaPlayer,Recorder} from './exam-media';
 const words=text=>text?.trim().split(/\s+/).filter(Boolean).length??0;
 export function Material({value,omitFirstImage=false}){
- return <>{value?.text&&<p className="passage-text">{value.text}</p>}{(value?.imageUrls??[]).slice(omitFirstImage?1:0).map((src,i)=><MediaImage key={i} src={src}/>)}{(value?.audioUrls??[]).map((src,i)=><MediaPlayer key={i} src={src} label="Question recording"/>)}</>;
+ return <>{value?.text&&<FormattedText value={value.text}/>}{(value?.imageUrls??[]).slice(omitFirstImage?1:0).map((src,i)=><MediaImage key={i} src={src}/>)}{(value?.audioUrls??[]).map((src,i)=><MediaPlayer key={i} src={src} label="Question recording"/>)}</>;
 }
 export function Question({question:q,answer={},onChange=()=>{},compact=false,readOnly=false,token,lock}){
  const selected=answer.selectedOptionIds??[],label='Answer '+q.numbers.join('-'),limit=q.requiredSelections||2;
@@ -24,6 +25,7 @@ export function QuestionGroup({group,answers={},onChange=()=>{},readOnly=false,t
  if(format?.code.startsWith('MATCHING')&&(!group.layout||group.layout==='LIST'))return <MatchingBoard key={group._id} questions={qs} answers={answers} onChange={onChange} readOnly={readOnly}/>;
  const render=(q,compact=false)=><Question key={q._id} question={q} answer={answers[q._id]} compact={compact} readOnly={readOnly} onChange={a=>onChange(q._id,a)} token={token} lock={lock}/>;
  const renderCell=(cell)=>cell.split(/(\[\d+\])/g).map((part,k)=>{const match=/^\[(\d+)\]$/.exec(part),q=match&&qs.find(q=>q.numbers[0]===Number(match[1]));return q?<span key={k} className="inline-answer"><strong>{q.numbers[0]}.</strong>{render(q,true)}</span>:<span key={k}>{part}</span>;});
+ if(group.layout==='INLINE')return <div className="question-group">{shared&&<div className="shared-choice-bank" aria-label="Shared answer choices">{qs[0]?.options.map(o=><p key={o.id}><strong>{o.label}.</strong> {o.text}</p>)}</div>}<FormattedText className="formatted-completion" value={group.template} slots renderSlot={number=>{const question=qs.find(q=>q.numbers[0]===number);return question?<span className="inline-answer"><strong>{number}.</strong>{render(question,true)}</span>:'['+number+']';}}/></div>;
  if(group.layout==='TABLE')return <div className="question-group">{shared&&<div className="shared-choice-bank" aria-label="Shared answer choices">{qs[0]?.options.map(o=><p key={o.id}><strong>{o.label}.</strong> {o.text}</p>)}</div>}<div className="learner-table-scroll" role="region" aria-label="Scrollable table completion" tabIndex={0}><table className="learner-completion-table" aria-label="Table completion"><tbody>{tableRows(group.template).map((row,i)=><tr key={i}>{row.map((cell,j)=>{const gap=/\[\d+\]/.test(cell);return <td className={[i===0&&!gap?'table-heading-cell':'',gap?'table-answer-cell':'',!gap&&cell.trim().length<=18?'table-short-cell':''].filter(Boolean).join(' ')} key={j}>{renderCell(cell)}</td>;})}</tr>)}</tbody></table></div></div>;
  return <div className="question-group">
  {shared&&<div className="shared-choice-bank" aria-label="Shared answer choices">{qs[0]?.options.map(o=><p key={o.id}><strong>{o.label}.</strong> {o.text}</p>)}</div>}

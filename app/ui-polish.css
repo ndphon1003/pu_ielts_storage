@@ -403,3 +403,28 @@ td small {font-size:12px}
   .editor-step-actions {gap:8px;padding-top:16px}
   .editor-step-actions>.btn {padding:10px 12px}
 }
+
+/* Opt-in formatted exam text and completion authoring. */
+.format-editor{min-width:0;gap:8px}
+.format-toolbar{display:flex;flex-wrap:wrap;gap:5px;padding:8px;border:1px solid var(--line);background:#f5f8fd;border-radius:8px}
+.format-toolbar button{background:white;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:5px 9px;min-height:32px;font-size:12px;cursor:pointer}
+.format-toolbar button:hover:not(:disabled){background:#eaf2ff;border-color:#93b9ff}
+.format-editor textarea{min-width:0;width:100%;font-weight:400;line-height:1.7;resize:vertical}
+.format-preview{border:1px solid var(--line);border-radius:9px;background:#fff;padding:15px;min-width:0}
+.format-preview>.eyebrow{display:block;margin-bottom:10px}
+.format-empty{color:var(--muted);font-weight:400}
+.formatted-text{min-width:0;max-width:100%;font-size:15px;line-height:1.8;color:var(--ink);font-weight:400;overflow-wrap:anywhere}
+.formatted-text .format-line{margin:0 0 5px;white-space:pre-wrap}
+.formatted-text h3.format-line{font-size:1.35em;font-weight:700;margin:12px 0 7px}
+.formatted-text h4.format-line{font-size:1.15em;font-weight:700;margin:10px 0 5px}
+.formatted-text h5.format-line{font-size:1em;font-weight:700;margin:8px 0 4px}
+.format-list{display:flex;gap:9px}
+.format-list-marker{flex:none}
+.format-line-copy{min-width:0}
+.format-list .format-line-copy{flex:1}
+.format-slot{display:inline-block;color:#2457a5;background:#eaf2ff;border:1px solid #c5d8fb;border-radius:4px;padding:0 6px}
+.formatted-completion{padding:14px 0}
+.formatted-completion .inline-answer{vertical-align:middle;max-width:100%}
+.formatted-instructions{margin-top:8px}
+.slot-details>summary{cursor:pointer;color:var(--muted);font-size:13px;margin:8px 0}
+@media(max-width:600px){.format-preview{padding:10px}.formatted-text{font-size:14px}.format-toolbar{gap:4px}}
