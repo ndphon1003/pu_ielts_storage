@@ -424,7 +424,16 @@ td small {font-size:12px}
 .format-list .format-line-copy{flex:1}
 .format-slot{display:inline-block;color:#2457a5;background:#eaf2ff;border:1px solid #c5d8fb;border-radius:4px;padding:0 6px}
 .formatted-completion{padding:14px 0}
-.formatted-completion .inline-answer{vertical-align:middle;max-width:100%}
+.formatted-completion .format-line{margin-bottom:8px;line-height:1.85}
+.formatted-completion .format-list{align-items:baseline}
+.formatted-completion .inline-answer{display:inline-flex;align-items:baseline;vertical-align:baseline;gap:5px;max-width:100%;white-space:nowrap}
+.formatted-completion .inline-answer>strong{flex:none}
+.formatted-completion .question.compact-question{display:inline-block;vertical-align:baseline;width:clamp(6rem, 18vw, 9rem);min-width:0;max-width:100%;padding:0;margin:0;line-height:normal}
+.formatted-completion .question.compact-question .answer-input,
+.formatted-completion .question.compact-question select{display:inline-block;box-sizing:border-box;vertical-align:baseline;width:100%;min-width:0;max-width:100%;height:34px;min-height:34px;padding:4px 8px;margin:0;font-size:14px!important;line-height:normal}
+.formatted-completion .answer-input[aria-invalid="true"]{border-color:#b91c1c}
+.completion-word-warnings:empty{display:none}
+.completion-word-warnings .field-error{margin:4px 0;font-size:13px}
 .formatted-instructions{margin-top:8px}
 .slot-details>summary{cursor:pointer;color:var(--muted);font-size:13px;margin:8px 0}
 @media(max-width:600px){.format-preview{padding:10px}.formatted-text{font-size:14px}.format-toolbar{gap:4px}}
