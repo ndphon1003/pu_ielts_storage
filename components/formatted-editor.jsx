@@ -5,7 +5,7 @@ import {encodeText,isFormatted,sourceText,nextSlot} from '../lib/formatted-text.
 
 export default function FormattedEditor({label,value,onChange,onBlur,rows=6,firstSlot,allowSlots=false}){
  const id=useId(),ref=useRef(null),history=useRef({undo:[],redo:[]});
- const [revision,setRevision]=useState(0);
+ const [,setRevision]=useState(0);
  const source=sourceText(value),formatted=isFormatted(value);
  const apply=(text,rich=formatted,selection)=>{
   history.current.undo.push({value:value??'',selection:[ref.current?.selectionStart??0,ref.current?.selectionEnd??0]});
@@ -31,7 +31,7 @@ export default function FormattedEditor({label,value,onChange,onBlur,rows=6,firs
   apply(source.slice(0,a)+mark+text+mark+source.slice(b),true,[a+mark.length,b+mark.length]);
  };
  const lines=(type,setting)=>{
-  const [a,b]=selection(),start=source.lastIndexOf('\n',a-1)+1,stop=source.indexOf('\n',b),end=stop<0?source.length:stop;
+  const [a,b]=selection(),start=a===0?0:source.lastIndexOf('\n',a-1)+1,stop=source.indexOf('\n',b>a&&source[b-1]==='\n'?b-1:b),end=stop<0?source.length:stop;
   const changed=source.slice(start,end).split('\n').map((line,i)=>{
    let prefixes=[],m;
    while((m=/^:(left|center|right|indent[1-3]): /.exec(line))){prefixes.push(m[1]);line=line.slice(m[0].length);}

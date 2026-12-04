@@ -386,7 +386,7 @@ test('teacher authors native Reading formats and guest answers survive reload on
       .click();
   }
   await page
-    .getByLabel('Passage text')
+    .getByLabel('Passage text', {exact:true})
     .fill('The library opens at nine. The first paragraph describes the library.');
   await page.getByLabel('Passage text', {exact:true}).selectText();
   await page.getByRole('group', {name:'Passage text formatting'}).getByRole('button',{name:'Bold',exact:true}).click();
@@ -447,6 +447,20 @@ test('teacher authors native Reading formats and guest answers survive reload on
       ),
     });
   await expect(groups.nth(3).getByAltText('Question group image')).toBeVisible();
+  await page.getByRole('button', { name: 'Add question group', exact: true }).click();
+  const inline = groups.nth(4);
+  await inline.getByLabel('Question format').selectOption('NOTE_COMPLETION');
+  await inline.getByLabel('Question layout').selectOption('INLINE');
+  const completion = inline.getByLabel('Completion text', {exact:true});
+  await completion.fill('Library notes\nThe library opens at [6].');
+  await completion.evaluate((el: HTMLTextAreaElement)=>el.setSelectionRange(0, 'Library notes'.length));
+  await inline.getByRole('group',{name:'Completion text formatting'}).getByRole('button',{name:'Heading 1',exact:true}).click();
+  await expect(inline.getByRole('region',{name:'Completion text live preview'}).getByRole('heading',{name:'Library notes'})).toBeVisible();
+  await completion.press('End');
+  await completion.evaluate((el: HTMLTextAreaElement)=>el.setSelectionRange(el.value.length,el.value.length));
+  await inline.getByRole('button',{name:'Insert answer slot',exact:true}).click();
+  await expect(completion).toHaveValue(/\[6\].*\[7\]/s);
+  await expect(inline.getByText('2 answer slots created.',{exact:false})).toBeVisible();
   await page.getByRole('button', { name: 'Preview exam', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to publish' }).click();
   await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
@@ -470,6 +484,9 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await page.getByRole('textbox', { name: 'Answer 3', exact: true }).fill('nine');
   await page.getByRole('textbox', { name: 'Answer 4', exact: true }).fill('eight');
   await page.getByRole('textbox', { name: 'Answer 5', exact: true }).fill('library');
+  await expect(page.locator('.formatted-completion').getByRole('heading',{name:'Library notes'})).toBeVisible();
+  await page.getByRole('textbox',{name:'Answer 6',exact:true}).fill('nine');
+  await page.getByRole('textbox',{name:'Answer 7',exact:true}).fill('books');
   await page.getByRole('button', { name: 'Save progress' }).click();
   await page.reload();
   await expect(page.getByRole('radio', { name: 'TRUE', exact: true })).toBeChecked();
@@ -477,6 +494,8 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(page.getByRole('textbox', { name: 'Answer 3', exact: true })).toHaveValue('nine');
   await expect(page.getByRole('textbox', { name: 'Answer 4', exact: true })).toHaveValue('eight');
   await expect(page.getByRole('textbox', { name: 'Answer 5', exact: true })).toHaveValue('library');
+  await expect(page.getByRole('textbox',{name:'Answer 6',exact:true})).toHaveValue('nine');
+  await expect(page.getByRole('textbox',{name:'Answer 7',exact:true})).toHaveValue('books');
   const divider = page.getByRole('separator', {name:'Resize reading passage and questions'});
   const passage = page.getByRole('article', {name:'Reading passage'});
   await expect(divider).toHaveAttribute('aria-valuenow','50');
