@@ -19,7 +19,7 @@ Select **Question format** in each question group. True/False and Yes/No formats
 
 Select a **Question layout**:
 
-- **Question list**: ordinary questions or matching prompts with one dropdown per question. Each dropdown lists the available shared options; choose the empty option to clear an answer.
+- **Question list**: ordinary questions or matching prompts with one dropdown per question. A static list of all shared options appears above the matching questions for easy reference, including unused or already selected options. Each dropdown lists its available options; choose the empty option to clear an answer. The reference list is not draggable or clickable.
 - **Text with gaps**: insert an answer as its question number in brackets, such as `The library opens at [3].` Each question must appear exactly once.
 - **Table with gaps**: edit cells visually, add or delete rows and columns, and insert numbered answer slots. The Advanced template still accepts one row per line and columns separated with `|`, for example `Library | [3]`.
 - **Flow chart with gaps**: enter one step per line, using question-number gaps where answers belong.
@@ -38,3 +38,5 @@ Backend contract tests compare the active Next.js catalogue with every seeded fo
 ## Formatted passage, instructions and inline completion
 
 Use the formatting toolbar to select headings, bold, italic, underline, lists, alignment and indentation; the source textarea and live preview stay in sync. Insert answer slot chooses the next available number, and the existing `[number]` validation and question IDs are retained. The actual question-group preview renders answer inputs. Optional completion prompt/media settings are collapsed by default. The table and flow chart editors are unchanged. Formatting is opt-in and stored as a restricted text syntax in existing string fields (not HTML); older plain text remains supported. Switching from inline completion to another layout converts its formatting to plain text. No schema migration is needed.
+
+Inline completion inputs stay aligned with the surrounding text and list markers. The per-answer word counter is available on hover; exceeding the word limit highlights the input and shows a warning below the completion group without changing the line layout or blocking submission.

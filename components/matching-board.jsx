@@ -5,8 +5,22 @@ import { MediaImage, MediaPlayer } from './exam-media';
 const optionLabel = option => option.label + (option.text ? ' · ' + option.text : '');
 
 export default function MatchingBoard({ questions, answers, onChange, readOnly }) {
+  const options = [...new Map(questions.flatMap(question => question.options ?? []).map(option => [option.id, option])).values()];
   return (
     <section className="matching-board" aria-label="Matching questions">
+      {options.length > 0 && (
+        <section className="matching-reference" aria-label="Shared answer choices">
+          <h3>List of options</h3>
+          <ul className="matching-reference-list">
+            {options.map(option => (
+              <li key={option.id}>
+                <strong className="matching-reference-label">{option.label}</strong>
+                {option.text && <span>{option.text}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {questions.map(question => {
         const selected = answers[question._id]?.selectedOptionIds?.[0] ?? '';
         const choice = question.options.find(option => option.id === selected);
