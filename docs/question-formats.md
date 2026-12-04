@@ -2,7 +2,7 @@
 
 Reading and Listening groups store a versioned question format separately from their answer type. The API returns `formatCode` and `formatVersion`; saving an existing draft keeps that format version. Legacy payloads containing only `type` remain accepted. Published exams and student answer IDs retain their existing behavior.
 
-Run `cd backend` then `npm run db:init` when updating an existing installation. Initialization only inserts missing formats. Summary completion v2 adds Listening support; v1 and exams referencing v1 are preserved.
+Run `npm run db:init` from the repository root when updating an existing installation. Initialization only inserts missing formats. Summary completion v2 adds Listening support; v1 and exams referencing v1 are preserved.
 
 ## Available formats
 
@@ -19,18 +19,18 @@ Select **Question format** in each question group. True/False and Yes/No formats
 
 Select a **Question layout**:
 
-- **Question list**: ordinary questions or matching prompts with dropdown answers.
+- **Question list**: ordinary questions or matching prompts with reusable draggable answer cards, tap-to-place controls, and dropdowns as a keyboard-friendly alternative.
 - **Text with gaps**: insert an answer as its question number in brackets, such as `The library opens at [3].` Each question must appear exactly once.
-- **Table with gaps**: enter one row per line and separate columns with `|`, for example `Library | [3]`.
+- **Table with gaps**: edit cells visually, add or delete rows and columns, and insert numbered answer slots. The Advanced template still accepts one row per line and columns separated with `|`, for example `Library | [3]`.
 - **Flow chart with gaps**: enter one step per line, using question-number gaps where answers belong.
 - **Labels on an image**: upload the map/plan/diagram as the first group image, then set each answer's horizontal and vertical position as percentages. Use the group preview to check placement.
 
 For text gaps and shared-choice gaps in text, table and flow-chart layouts, paste a template with consecutive answer numbers starting from the group's first question number. The editor creates the matching questions automatically and preserves existing question IDs and content. Empty trailing questions are removed when leaving the template field; questions with individual prompts or attachments must be removed explicitly. Question numbering and gap references update together as questions are added or removed. Removing a question replaces its gap with an underline. Changing format resets answer choices; review the instructions and template afterward. Incomplete layouts can be saved as drafts, but publication requires every gap or diagram label to refer to exactly one question.
 
-The optional word limit displays a count and warning beside text answers. It does not discard an overlong answer or prevent submission. Teachers assess answers and publish scores through the existing grading workflow; automatic answer-key scoring and criterion-level rubrics are not part of this update.
+The optional word limit displays a count and warning beside text answers. It does not discard an overlong answer or prevent submission. For matching questions, the teacher authors a shared bank and question prompts side by side; drag-and-drop in the preview uses sample learner answers, not an answer key. Teachers assess answers and publish scores through the existing grading workflow; automatic answer-key scoring and criterion-level rubrics are not part of this update.
 
 This is an Academic practice workflow. It does not introduce General Training exam configuration or a full-exam countdown/automatic submission policy.
 
 ## Validation
 
-Backend contract tests compare the frontend catalogue with every seeded format, test legacy requests, and round-trip each format through parsing and serialization. The MongoDB format test checks migration compatibility, persistence and answer submission for every supported format. Browser tests cover authoring, publication, shared matching choices, inline table answers, image labels, reload persistence, mobile layout and Part 2 timing.
+Backend contract tests compare the active Next.js catalogue with every seeded format, test legacy requests, and round-trip each format through parsing and serialization. The MongoDB format test checks migration compatibility, persistence and answer submission for every supported format. Browser tests cover authoring, publication, shared matching choices, inline table answers, image labels, reload persistence, mobile layout and Part 2 timing.

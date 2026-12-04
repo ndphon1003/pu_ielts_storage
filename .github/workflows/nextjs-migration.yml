@@ -1,0 +1,75 @@
+name: Next.js migration checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017
+      MONGODB_DB_NAME: pu_ielts_migration_ci
+      JWT_SECRET: ci-only-not-a-real-secret-32-bytes-long
+      TEACHER_USERNAME: ci-teacher
+      TEACHER_PASSWORD: ci-only-password
+      TEACHER_NAME: CI Teacher
+      PORT: 8000
+      MEDIA_STORAGE: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --include=dev
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit and database integration tests
+        env:
+          RUN_DB_TESTS: '1'
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Native Next server smoke test
+        shell: bash
+        run: |
+          npm start > /tmp/ielts-migration.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/ielts-migration.log' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8000/api/v1/health >/tmp/health.json; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/api/v1/health
+          curl -fsS http://127.0.0.1:8000/ > /tmp/home.html
+          grep -q 'Practice IELTS' /tmp/home.html
+          curl -fsS http://127.0.0.1:8000/login > /tmp/login.html
+          grep -q 'Teacher login' /tmp/login.html
+          curl -fsS http://127.0.0.1:8000/images/study-illustration.svg >/tmp/image.svg
+          curl -fsS -H 'Content-Type: application/json' -d '{"login":"ci-teacher","password":"ci-only-password"}' http://127.0.0.1:8000/api/v1/auth/login > /tmp/auth.json
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const body=JSON.parse(readFileSync("/tmp/auth.json","utf8")); if(typeof body.accessToken!=="string") process.exit(1);'
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: React browser regression tests
+        run: npm run test:e2e
+      - name: Retain regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextjs-test-results
+          path: |
+            test-results/
+            playwright-report/

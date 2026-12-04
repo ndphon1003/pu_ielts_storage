@@ -1,0 +1,592 @@
+import { test, expect, Page } from '@playwright/test';
+import type { Attempt, Exam } from '../../lib/practice-types';
+import { emptyAnswers, emptyGrading } from '../../lib/exam-model.mjs';
+import { emptyExam, enableSkill } from '../../lib/exam-editor-model.mjs';
+
+function fixtureExam(skill: 'reading' | 'writing' | 'speaking' | 'listening', n: number) {
+  const exam = emptyExam();
+  exam._id = String(n).padStart(24, '0');
+  exam.title = skill[0].toUpperCase() + skill.slice(1) + ' practice';
+  exam.status = 'PUBLISHED';
+  enableSkill(exam, skill);
+  if (exam.reading) {
+    exam.reading.passages.splice(1);
+    exam.reading.passages[0].content.text =
+      'The library opens at nine. Read the passage and answer.';
+    exam.reading.passages[0].questionGroups[0].questions[0].content.text =
+      'When does the library open?';
+  }
+  if (exam.listening) {
+    exam.listening.audioUrls = ['/audio/listening-part-1.wav'];
+    for (const part of exam.listening.parts)
+      part.questionGroups[0].questions[0].content.text = 'What is the place called?';
+  }
+  if (exam.writing) {
+    exam.writing.task1!.content.text = 'Describe the chart. Write at least 150 words.';
+    exam.writing.task2!.content.text =
+      'Should cities improve public transport? Write at least 250 words.';
+  }
+  if (exam.speaking) {
+    exam.speaking.part1.topics[0].questions[0].content.text = 'Where do you live?';
+    exam.speaking.part2.cueCard!.content.text = 'Describe a place you enjoy visiting.';
+    exam.speaking.part3.questions[0].content.text = 'How do cities change over time?';
+  }
+  return exam;
+}
+test.beforeEach(async ({ page }) => {
+  let exams: Exam[] = [
+    fixtureExam('reading', 1),
+    fixtureExam('writing', 2),
+    fixtureExam('speaking', 3),
+    fixtureExam('listening', 4),
+  ];
+  exams.push({ ...fixtureExam('writing', 5), title: 'Draft practice', status: 'DRAFT' });
+  let attempts: Attempt[] = [];
+  const links = new Map<string, { id: string; key?: string; accessToken?: string }>();
+  let sequence = 10;
+  const teacher = { _id: 'teacher', username: 'owner', fullName: 'Test Teacher', role: 'TEACHER' };
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace('/api/v1', '');
+    const method = request.method();
+    const bearer = request.headers()['authorization']?.replace('Bearer ', '');
+    const isTeacher = bearer === 'teacher-preview-token';
+    const link = [...links.values()].find((link) => link.accessToken === bearer);
+    const guest = link && attempts.find((a) => a._id === link.id && !a.revokedAt);
+    const fail = (status: number, error: string) => route.fulfill({ status, json: { error } });
+    const visible = (attempt: Attempt) => ({
+      ...attempt,
+      grading: isTeacher || attempt.grading.releasedAt ? attempt.grading : emptyGrading(),
+    });
+    if (path === '/auth/login') {
+      const body = request.postDataJSON();
+      return body.login === 'owner' && body.password === 'preview-password'
+        ? route.fulfill({ json: { accessToken: 'teacher-preview-token', user: teacher } })
+        : fail(401, 'Invalid credentials');
+    }
+    if (path === '/auth/me')
+      return isTeacher
+        ? route.fulfill({ json: { user: teacher } })
+        : fail(403, 'Teacher access required');
+    if (path.startsWith('/auth/')) return fail(404, 'Not found');
+    const invitation = /^\/invitations\/([^/]+)(\/start)?$/.exec(path);
+    if (invitation) {
+      const state = links.get(invitation[1]);
+      const attempt = state && attempts.find((a) => a._id === state.id);
+      const exam = attempt && exams.find((e) => e._id === attempt.examId);
+      if (
+        !state ||
+        !attempt ||
+        !exam ||
+        attempt.revokedAt ||
+        (attempt.status === 'INVITED' && exam.status !== 'PUBLISHED')
+      )
+        return fail(404, 'This invitation is unavailable');
+      if (method === 'GET')
+        return route.fulfill({
+          json: {
+            invitation: { id: attempt._id, claimed: attempt.status !== 'INVITED' },
+            exam: {
+              title: exam.title,
+              description: exam.description,
+              skills: ['reading', 'listening', 'writing', 'speaking'].filter(
+                (skill) => exam[skill as keyof Exam],
+              ),
+            },
+          },
+        });
+      const body = request.postDataJSON();
+      if (state.key && state.key !== body.clientKey)
+        return fail(409, 'This link has already been used.');
+      if (!body.learner.fullName || !body.learner.email)
+        return fail(400, 'Enter your full name and email');
+      if (!state.key) {
+        state.key = body.clientKey;
+        state.accessToken = 'guest.' + attempt._id;
+        attempt.status = 'IN_PROGRESS';
+        attempt.startedAt = new Date().toISOString();
+        attempt.learner = { ...body.learner, email: body.learner.email.trim().toLowerCase() };
+      }
+      return route.fulfill({
+        status: 201,
+        json: { accessToken: state.accessToken, attempt: visible(attempt) },
+      });
+    }
+    const exportMatch = /^\/exams\/([^/]+)\/invitations$/.exec(path);
+    if (exportMatch) {
+      if (!isTeacher) return fail(403, 'Teacher access required');
+      const exam = exams.find((e) => e._id === exportMatch[1]);
+      if (exam?.status !== 'PUBLISHED') return fail(409, 'Publish this exam first');
+      const id = String(++sequence).padStart(24, '0');
+      const token = String(sequence).padStart(43, 'x');
+      const now = new Date().toISOString();
+      const attempt: Attempt = {
+        _id: id,
+        examId: exam._id,
+        learner: null,
+        status: 'INVITED',
+        invitedAt: now,
+        revokedAt: null,
+        startedAt: null,
+        submittedAt: null,
+        lastSavedAt: now,
+        elapsedSeconds: 0,
+        answers: emptyAnswers(),
+        grading: emptyGrading(),
+      };
+      attempts.push(attempt);
+      links.set(token, { id });
+      return route.fulfill({ status: 201, json: { token, attempt } });
+    }
+    if (path === '/exams') {
+      if (!isTeacher) return fail(403, 'Teacher access required');
+      if (method === 'GET') return route.fulfill({ json: { exams } });
+      const exam = {
+        ...request.postDataJSON(),
+        _id: String(++sequence).padStart(24, '0'),
+        createdAt: new Date().toISOString(),
+      };
+      exams.push(exam);
+      return route.fulfill({ status: 201, json: { exam } });
+    }
+    const examMatch = /^\/exams\/([^/]+)$/.exec(path);
+    if (examMatch) {
+      const exam = exams.find((e) => e._id === examMatch[1]);
+      if (!exam || (!isTeacher && guest?.examId !== exam._id)) return fail(404, 'Exam not found');
+      if (method === 'GET') return route.fulfill({ json: { exam } });
+      if (!isTeacher) return fail(403, 'Teacher access required');
+      if (method === 'DELETE') {
+        if (attempts.some((a) => a.examId === exam._id))
+          return fail(409, 'This exam has sessions and cannot be deleted');
+        exams = exams.filter((e) => e._id !== exam._id);
+        return route.fulfill({ status: 204 });
+      }
+      Object.assign(exam, request.postDataJSON());
+      return route.fulfill({ json: { exam } });
+    }
+    if (path === '/attempts')
+      return isTeacher
+        ? route.fulfill({ json: { attempts } })
+        : fail(403, 'Teacher access required');
+    const attemptMatch = /^\/attempts\/([^/]+)(?:\/(progress|submit|grading|revoke))?$/.exec(path);
+    if (attemptMatch) {
+      if (!isTeacher && !guest) return fail(401, 'Session access expired');
+      const attempt = attempts.find(
+        (a) => a._id === attemptMatch[1] && (isTeacher || guest?._id === a._id),
+      );
+      if (!attempt) return fail(404, 'Session not found');
+      const action = attemptMatch[2];
+      if (!action) return route.fulfill({ json: { attempt: visible(attempt) } });
+      if (action === 'revoke' || action === 'grading') {
+        if (!isTeacher) return fail(403, 'Teacher access required');
+        if (action === 'revoke') attempt.revokedAt = new Date().toISOString();
+        else {
+          const body = request.postDataJSON();
+          const now = new Date().toISOString();
+          attempt.grading = {
+            ...body.grading,
+            gradedAt: now,
+            releasedAt: body.publish ? now : null,
+          };
+          if (body.publish) attempt.status = 'GRADED';
+        }
+      } else {
+        if (!guest || attempt.status !== 'IN_PROGRESS')
+          return fail(409, 'This session can no longer be edited');
+        const body = request.postDataJSON();
+        attempt.answers = body.answers;
+        attempt.elapsedSeconds = body.elapsedSeconds;
+        if (action === 'submit') {
+          attempt.status = 'SUBMITTED';
+          attempt.submittedAt = new Date().toISOString();
+        }
+      }
+      return route.fulfill({ json: { attempt: visible(attempt) } });
+    }
+    if (path === '/media') {
+      if (!isTeacher && (!guest || guest.status !== 'IN_PROGRESS'))
+        return fail(403, 'Active session required');
+      const type = request.headers()['content-type'];
+      return route.fulfill({
+        status: 201,
+        json: {
+          url: type.startsWith('image/')
+            ? '/images/writing.svg'
+            : type.startsWith('video/')
+              ? '/media/listening-preview.mp4'
+              : '/audio/listening-part-1.wav',
+        },
+      });
+    }
+    return fail(404, 'Not found');
+  });
+});
+async function teacherLogin(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel('Username', { exact: true }).fill('owner');
+  await page.getByLabel('Password', { exact: true }).fill('preview-password');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL(/\/teacher\/dashboard$/);
+}
+async function exportLink(page: Page, title: string) {
+  await page.goto('/teacher/exams');
+  await page
+    .getByRole('row')
+    .filter({ hasText: title })
+    .getByRole('button', { name: 'Export link', exact: true })
+    .click();
+  await expect(page.getByLabel('Exam link', { exact: true })).toHaveValue(/\/join\//);
+  return page.getByLabel('Exam link', { exact: true }).inputValue();
+}
+async function enterGuest(page: Page, url: string, email = 'learner@example.test') {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.removeItem('ielts-jwt');
+    sessionStorage.removeItem('ielts-jwt');
+  });
+  await page.goto(url);
+  await page.getByLabel('Full name', { exact: true }).fill('Minh Nguyen');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Class (optional)', { exact: true }).fill('IELTS A');
+  await page.getByRole('button', { name: 'Start exam', exact: true }).click();
+  await expect(page).toHaveURL(/\/session\/[a-f0-9]{24}$/);
+  return page.url().split('/').pop()!;
+}
+async function startGuest(page: Page, title: string) {
+  await teacherLogin(page);
+  return enterGuest(page, await exportLink(page, title));
+}
+test('only the teacher logs in and draft exams cannot export links', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('No account is needed.', { exact: false })).toBeVisible();
+  await page.goto('/teacher/exams');
+  await expect(page).toHaveURL(/\/login\?/);
+  await teacherLogin(page);
+  await expect(page.getByRole('link', { name: 'My students', exact: true })).toHaveCount(0);
+  await page.goto('/teacher/exams');
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: 'Draft practice' })
+      .getByRole('button', { name: 'Export link' }),
+  ).toBeDisabled();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect(page.getByRole('link', { name: 'Learner sessions' })).toBeVisible();
+});
+test('one link requires learner details, persists an answer and cannot be reused by another browser', async ({
+  page,
+}) => {
+  await teacherLogin(page);
+  const url = await exportLink(page, 'Reading practice');
+  await page.screenshot({ path: 'test-results/teacher-export-link.png', fullPage: true });
+  await page.goto(url);
+  await page.screenshot({ path: 'test-results/learner-entry.png', fullPage: true });
+  await expect(page.getByRole('button', { name: 'Start exam', exact: true })).toBeDisabled();
+  const id = await enterGuest(page, url);
+  await page.getByRole('textbox', { name: 'Answer 1', exact: true }).fill('nine');
+  await page.getByRole('button', { name: 'Save progress', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Progress saved');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Answer 1', exact: true })).toHaveValue('nine');
+  await page.goto(url);
+  await expect(page).toHaveURL(new RegExp('/session/' + id + '$'));
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.goto(url);
+  await expect(page.getByText('This link has already been used.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Answer 1', exact: true })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/claimed-link.png', fullPage: true });
+});
+test('separate links keep two sessions for the same email and teacher can revoke one', async ({
+  page,
+}) => {
+  const first = await startGuest(page, 'Reading practice');
+  await teacherLogin(page);
+  const second = await enterGuest(page, await exportLink(page, 'Reading practice'));
+  expect(second).not.toBe(first);
+  await teacherLogin(page);
+  await page.goto('/teacher/attempts');
+  const rows = page.getByRole('row').filter({ hasText: 'Minh Nguyen' });
+  await expect(rows).toHaveCount(2);
+  await page.screenshot({ path: 'test-results/teacher-sessions.png', fullPage: true });
+  await rows.first().getByRole('button', { name: 'Revoke access' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Revoke access', exact: true })
+    .click();
+  await expect(rows.first()).toContainText('Revoked');
+  await page.goto('/session/' + second);
+  await expect(page).toHaveURL(/\/session-unavailable$/);
+});
+test('submission and private teacher grading remain per session until result publication', async ({
+  page,
+}) => {
+  const id = await startGuest(page, 'Writing practice');
+  await page
+    .getByRole('textbox', { name: 'Writing response for Task 1' })
+    .fill('The chart shows a steady increase.');
+  await page.getByRole('button', { name: 'Next section' }).click();
+  await page
+    .getByRole('textbox', { name: 'Writing response for Task 2' })
+    .fill('Public transport improves access.');
+  await page.getByRole('button', { name: 'Submit exam', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Submit exam', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp('/session/' + id + '/results$'));
+  await expect(page.getByRole('button', { name: 'Practise again' })).toHaveCount(0);
+  await teacherLogin(page);
+  await page.goto('/teacher/attempts/' + id);
+  await expect(page.getByText('learner@example.test', { exact: true })).toBeVisible();
+  await page.getByLabel('Band score').fill('7');
+  await page
+    .getByPlaceholder('Share your overall feedback…')
+    .fill('Good structure. Keep developing your examples.');
+  await page.getByRole('button', { name: 'Save grading', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Grading saved');
+  await page.goto('/session/' + id + '/results');
+  await expect(
+    page.getByText('Good structure. Keep developing your examples.', { exact: true }),
+  ).toHaveCount(0);
+  await teacherLogin(page);
+  await page.goto('/teacher/attempts/' + id);
+  await page.getByRole('button', { name: 'Publish result', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Publish result', exact: true })
+    .click();
+  await expect(page.getByRole('status')).toContainText('Results published');
+  await page.goto('/session/' + id + '/results');
+  await expect(
+    page.getByText('Good structure. Keep developing your examples.', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: 'test-results/guest-result.png', fullPage: true });
+});
+test('teacher authors native Reading formats and guest answers survive reload on mobile', async ({
+  page,
+}) => {
+  await teacherLogin(page);
+  await page.goto('/teacher/exams/new');
+  await page.getByLabel('Exam title').fill('Reading formats coverage');
+  for (const skill of ['Listening', 'Writing', 'Speaking'])
+    await page
+      .locator('.skill-selector label')
+      .filter({ hasText: skill })
+      .getByRole('checkbox')
+      .uncheck();
+  await page.getByRole('button', { name: 'Add content', exact: true }).click();
+  for (const passage of ['Passage 3', 'Passage 2']) {
+    await page.getByRole('button', { name: passage, exact: true }).click();
+    await page.getByRole('button', { name: 'Remove section', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Remove section', exact: true })
+      .click();
+  }
+  await page
+    .getByLabel('Passage text')
+    .fill('The library opens at nine. The first paragraph describes the library.');
+  const groups = page.locator('.editor-group');
+  await groups.nth(0).getByLabel('Question format').selectOption('TRUE_FALSE_NOT_GIVEN');
+  await groups
+    .nth(0)
+    .getByRole('textbox', { name: 'Question 1 prompt' })
+    .fill('The library opens at nine.');
+  await page.getByRole('button', { name: 'Add question group', exact: true }).click();
+  await groups.nth(1).getByLabel('Question format').selectOption('MATCHING_HEADINGS');
+  await groups.nth(1).getByRole('textbox', { name: 'Question 2 prompt' }).fill('Paragraph A');
+  const headings = groups.nth(1).getByLabel('Shared option text');
+  for (const [index, text] of [
+    'Opening the library',
+    'A new building',
+    'Research methods',
+  ].entries())
+    await headings.nth(index).fill(text);
+  await page.getByRole('button', { name: 'Add question group', exact: true }).click();
+  await groups.nth(2).getByLabel('Question format').selectOption('TABLE_COMPLETION');
+  const tableBuilder = groups.nth(2).getByRole('region', { name: 'Table builder' });
+  await groups.nth(2).getByText('Advanced template', { exact: true }).click();
+  await groups.nth(2).getByLabel('Table rows').fill('Place | Opening time | Date | Country | Notes | Material\nLibrary | [3] | 1930s | Germany | Usually manufactured as a component | Insulation');
+  await groups.nth(2).getByText('Advanced template', { exact: true }).click();
+  await tableBuilder.getByRole('button', { name: 'Add row', exact: true }).click();
+  await tableBuilder.getByLabel('Row 3, column 1', { exact: true }).fill('Gym');
+  await tableBuilder.getByRole('button', { name: 'Add answer to row 3, column 2', exact: true }).click();
+  await tableBuilder.getByRole('button', { name: 'Add column', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 3, column 7', { exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await tableBuilder.getByRole('button', { name: 'Delete column 7', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 3, column 7', { exact: true })).toHaveCount(0);
+  await tableBuilder.getByRole('button', { name: 'Add row', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 4, column 1', { exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await tableBuilder.getByRole('button', { name: 'Delete row 4', exact: true }).click();
+  await expect(tableBuilder.getByLabel('Row 4, column 1', { exact: true })).toHaveCount(0);
+  await expect(groups.nth(2).getByText('2 answer slots created.', { exact: false })).toBeVisible();
+  await groups.nth(2).getByText('Preview this question group').click();
+  await expect(groups.nth(2).getByRole('textbox', { name: 'Answer 4', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Add question group', exact: true }).click();
+  await groups.nth(3).getByLabel('Question format').selectOption('DIAGRAM_LABELING');
+  await groups.nth(3).getByLabel('Question layout').selectOption('DIAGRAM');
+  await groups.nth(3).getByLabel('horizontal %').fill('0');
+  await groups.nth(3).getByLabel('Vertical %').fill('100');
+  await groups
+    .nth(3)
+    .locator('.upload-control input')
+    .first()
+    .setInputFiles({
+      name: 'diagram.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    });
+  await expect(groups.nth(3).getByAltText('Question group image')).toBeVisible();
+  await page.getByRole('button', { name: 'Preview exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to publish' }).click();
+  await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
+  await expect(page).toHaveURL(/\/teacher\/exams$/);
+  await enterGuest(page, await exportLink(page, 'Reading formats coverage'));
+  await page.getByRole('radio', { name: 'TRUE', exact: true }).check();
+  const board = page.getByRole('region', { name: 'Matching questions' });
+  // Keep both ends in view inside the independently scrolling Reading panel.
+  const source = board.getByRole('button', { name: /A Opening the library/ });
+  const target = board.locator('.matching-target').first();
+  await target.scrollIntoViewIfNeeded();
+  await source.scrollIntoViewIfNeeded();
+  await expect(source).toBeInViewport();
+  await expect(target).toBeInViewport();
+  const from = (await source.boundingBox())!;
+  const to = (await target.boundingBox())!;
+  const x = to.x + to.width / 2;
+  const y = to.y + to.height / 2;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(x, y, { steps: 15 });
+    // Native HTML dragover can require a second mouse movement in Chromium.
+    await page.mouse.move(x + 1, y);
+    await page.mouse.move(x, y);
+  } finally {
+    await page.mouse.up();
+  }
+  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
+  await board.getByRole('button', { name: 'Clear answer 2', exact: true }).click();
+  await board.getByRole('button', { name: /B A new building/ }).click();
+  await board.getByRole('button', { name: 'Place selected option in answer 2', exact: true }).click();
+  await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
+  await page
+    .getByRole('combobox', { name: 'Answer 2', exact: true })
+    .selectOption({ label: 'A · Opening the library' });
+  const matching = await page.getByRole('combobox', { name: 'Answer 2', exact: true }).inputValue();
+  await page.getByRole('textbox', { name: 'Answer 3', exact: true }).fill('nine');
+  await page.getByRole('textbox', { name: 'Answer 4', exact: true }).fill('eight');
+  await page.getByRole('textbox', { name: 'Answer 5', exact: true }).fill('library');
+  await page.getByRole('button', { name: 'Save progress' }).click();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'TRUE', exact: true })).toBeChecked();
+  await expect(page.getByRole('combobox', { name: 'Answer 2', exact: true })).toHaveValue(matching);
+  await expect(page.getByRole('textbox', { name: 'Answer 3', exact: true })).toHaveValue('nine');
+  await expect(page.getByRole('textbox', { name: 'Answer 4', exact: true })).toHaveValue('eight');
+  await expect(page.getByRole('textbox', { name: 'Answer 5', exact: true })).toHaveValue('library');
+  const divider = page.getByRole('separator', {name:'Resize reading passage and questions'});
+  const passage = page.getByRole('article', {name:'Reading passage'});
+  await expect(divider).toHaveAttribute('aria-valuenow','50');
+  await divider.scrollIntoViewIfNeeded();
+  const originalWidth = (await passage.boundingBox())!.width;
+  const handle = (await divider.boundingBox())!;
+  await page.mouse.move(handle.x+handle.width/2, handle.y+Math.min(handle.height/2,50));
+  await page.mouse.down();
+  await page.mouse.move(handle.x+handle.width/2+80,handle.y+Math.min(handle.height/2,50),{steps:8});
+  await page.mouse.up();
+  expect((await passage.boundingBox())!.width).toBeGreaterThan(originalWidth);
+  await divider.focus();
+  await divider.press('Home');
+  await expect(divider).toHaveAttribute('aria-valuenow','30');
+  await divider.press('End');
+  await expect(divider).toHaveAttribute('aria-valuenow','70');
+  const tableScroll = page.getByRole('region', {name:'Scrollable table completion'});
+  const dateCell = tableScroll.getByRole('cell', {name:'1930s', exact:true});
+  await expect(dateCell).toHaveCSS('white-space','nowrap');
+  expect(await tableScroll.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+  await tableScroll.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+  expect(await tableScroll.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await divider.press('Enter');
+  await expect(divider).toHaveAttribute('aria-valuenow','50');
+  const choices = page.getByRole('group', {name:'Choices for question 1'});
+  const firstChoice = await choices.locator('label').nth(0).boundingBox();
+  const secondChoice = await choices.locator('label').nth(1).boundingBox();
+  expect(secondChoice!.y).toBeGreaterThanOrEqual(firstChoice!.y+firstChoice!.height);
+  await page.screenshot({ path: 'test-results/reading-formats-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(divider).toBeHidden();
+  await page.screenshot({ path: 'test-results/reading-formats-mobile.png', fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+});
+test('Speaking Part 2 guest session prepares for 60 seconds and stops recording at 120', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['microphone'], { origin: 'http://127.0.0.1:8100' });
+  await startGuest(page, 'Speaking practice');
+  await page.getByRole('button', { name: 'Next section' }).click();
+  await page.clock.install();
+  await page.getByRole('button', { name: 'Start preparation' }).click();
+  await expect(page.getByText('Preparation: 60 seconds remaining')).toBeVisible();
+  await page.clock.runFor(60000);
+  await expect(page.getByText('Preparation complete. You can record your answer.')).toBeVisible();
+  const cue = page.locator('.question').first();
+  // Use the real browser MediaRecorder with Chromium's fake microphone.
+  // Probe capture separately so CI reports the underlying device/permission error.
+  const captureError = await page.evaluate(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+      return null;
+    } catch (cause) { return String(cause); }
+  });
+  expect(captureError, 'Chromium fake microphone capture').toBeNull();
+  await cue.getByRole('button', { name: 'Record answer' }).click();
+  await expect(cue.getByRole('button', { name: 'Stop recording' })).toBeVisible({ timeout: 10000 });
+  await expect(cue.getByText('Recording your response…')).toBeVisible();
+  await page.clock.runFor(119000);
+  await expect(cue.getByText('119 / 120 seconds recorded')).toBeVisible();
+  await page.clock.runFor(1000);
+  await expect(cue.getByRole('button', { name: 'Stop recording' })).toHaveCount(0);
+  await expect(cue.locator('audio')).toBeVisible();
+});
+test('Listening guest session loads its audio without requiring a login', async ({ page }) => {
+  await startGuest(page, 'Listening practice');
+  await expect
+    .poll(() =>
+      page
+        .locator('audio')
+        .first()
+        .evaluate((audio: HTMLAudioElement) => audio.duration),
+    )
+    .toBeGreaterThan(10);
+  await page.getByRole('textbox', { name: 'Answer 1', exact: true }).fill('library');
+  await page.getByRole('button', { name: 'Save progress' }).click();
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Answer 1', exact: true })).toHaveValue('library');
+});
+
+test('exam status segmented filter updates the exam list and supports narrow screens', async ({page}) => {
+  await teacherLogin(page);
+  await page.goto('/teacher/exams');
+  const filters = page.getByRole('group', {name:'Filter exams by status'});
+  await expect(filters.getByRole('button', {name:'All exams', exact:true})).toHaveAttribute('aria-pressed','true');
+  await filters.getByRole('button', {name:'Drafts', exact:true}).click();
+  await expect(filters.getByRole('button', {name:'Drafts', exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('row').filter({hasText:'Draft practice'})).toBeVisible();
+  await filters.getByRole('button', {name:'Published', exact:true}).click();
+  await expect(page.getByRole('row').filter({hasText:'Draft practice'})).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
+  await expect(filters.getByRole('button', {name:'Unpublished', exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

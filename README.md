@@ -15,25 +15,18 @@ Only the teacher has an authenticated account. Teacher credentials are not store
 
 ## Run locally
 
-Requires Node.js 22+ and MongoDB.
+One Next.js application (React UI and Node.js Route Handlers) with MongoDB.
+Requires Node.js 22+.
 
-Configure the ignored backend/.env from backend/.env.example. Set MONGODB_URI, MONGODB_DB_NAME, JWT_SECRET (at least 32 bytes), TEACHER_USERNAME, TEACHER_NAME and either TEACHER_PASSWORD_BASE64 or TEACHER_PASSWORD. Base64 is an encoding, not encryption. Keep environment files private.
+Copy root `.env.example` to `.env` and configure database credentials, JWT secret (at least 32 bytes) and teacher credentials. Never commit secrets. The root `.env` is the only local environment file.
 
-Backend:
-
-    cd backend
     npm ci
     npm run db:init
     npm run dev
 
-Frontend, in another terminal:
+Open http://localhost:3000. Teacher login: /login. Learners receive /join/:token links.
 
-    cd frontend
-    npm ci
-    npm start
-
-Frontend: http://localhost:4200. Backend: http://localhost:8000/api/v1.
-Open /login for the teacher console. Learners receive /join/:token links.
+Production: `npm ci --include=dev`, `npm run build`, then `npm start`. Render uses one web service; set the same environment variables in the dashboard and configure the health check at /api/v1/health.
 
 ## Data and upgrades
 
@@ -45,23 +38,22 @@ The active collections are:
 | exams | Exam content and publication state |
 | attempts | Invitations, learner identity snapshots, answers, recordings and grading per session |
 
-Database initialization also runs on backend startup. It copies legacy learner details into their attempts and removes obsolete student-based indexes and references. Existing answers, grades and exam IDs are preserved. The previous users collection is left untouched as a legacy archive; the application neither authenticates against it nor creates new users. New databases have only the three collections above.
+Database initialization also runs when the Next.js API first connects. It copies legacy learner details into their attempts and removes obsolete student-based indexes and references. Existing answers, grades and exam IDs are preserved. The previous users collection is left untouched as a legacy archive; the application neither authenticates against it nor creates new users. New databases have only the three collections above.
 
 The session link is single-use for claiming a session. After the claim, the browser receives a separate session credential. Someone opening an already-claimed invitation in another browser cannot read the learner's answers. Clearing browser storage removes the ability to resume that session; the teacher can still review saved work and export a new invitation. Unpublishing an exam blocks unused invitations while keeping started sessions available. Revoking a session blocks both its invitation and its learner credential.
 
-Exam images, Listening media and Speaking recordings are stored in backend/uploads. Keep it on durable storage.
+Exam images, Listening media and Speaking recordings use the configured media storage. Local development defaults to `uploads/`; cloud deployment should use private R2 storage. Existing installations: keep `UPLOAD_DIRECTORY=backend/uploads` in the root `.env` if that directory contains your media, or copy all files (including `.owner` sidecars) to `uploads/` before changing the setting. Back up the files and root `.env` before updating. The removed legacy source folders are not required to run Next.js.
 
 ## Validation
 
-    cd backend
     npm run typecheck
     npm test
-
-To run MongoDB integration tests, set RUN_DB_TESTS=1 before npm test. Each test creates and removes only its randomly named test database.
-
-    cd frontend
     npm run build
-    npm run test:unit
+    npx playwright install chromium
     npm run test:e2e
 
-See backend/README.md for the API and frontend/README.md for routes. See [IELTS question formats](docs/question-formats.md) for the 27 Reading/Listening formats, structured layouts, Writing categories and Speaking timing.
+GitHub Actions runs these checks against MongoDB 7 and Chromium using the committed lockfile. Browser tests use local media storage; a private R2 deployment needs separate verification.
+
+Set RUN_DB_TESTS=1 for MongoDB integration tests. Use a separate test MongoDB instance; tests create and remove their own randomly named test database.
+
+For Render Free use a private Cloudflare R2 bucket: set MEDIA_STORAGE=r2 and R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY. Never enable public bucket access. The API issues short-lived scoped media tickets and checks learner ownership. To move existing uploads, configure R2 locally and run npm run media:migrate; originals are retained. R2 deployment has not yet been verified with real credentials. Review the current CI checks and verify your storage configuration before deploying. See [migration status](docs/nextjs-migration.md) and [IELTS question formats](docs/question-formats.md).

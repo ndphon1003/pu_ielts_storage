@@ -1,0 +1,35 @@
+{
+  "name": "pu-ielts-storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:server": "tsc -p tsconfig.server.json",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit",
+    "build": "npm run build:server && next build",
+    "dev": "npm run build:server && next dev --hostname 0.0.0.0",
+    "start": "next start --hostname 0.0.0.0",
+    "test": "node --test server/*.test.mjs && node --import tsx --test server/test/*.test.ts",
+    "db:init": "tsx server/src/scripts/init-database.ts",
+    "db:migrate": "npm run db:init",
+    "test:e2e": "playwright test",
+    "media:migrate": "tsx server/src/scripts/migrate-media.ts"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "mongoose": "^9.9.5",
+    "dotenv": "^17.4.2",
+    "@aws-sdk/client-s3": "^3.900.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "typescript": "~5.9.3",
+    "tsx": "^4.23.13",
+    "@playwright/test": "^1.63.0"
+  }
+}
