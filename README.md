@@ -20,13 +20,13 @@ Requires Node.js 22+.
 
 Copy root `.env.example` to `.env` and configure database credentials, JWT secret (at least 32 bytes) and teacher credentials. Never commit secrets. The root `.env` is the only local environment file.
 
-    npm install
+    npm ci
     npm run db:init
     npm run dev
 
 Open http://localhost:3000. Teacher login: /login. Learners receive /join/:token links.
 
-Production: `npm run build` then `npm start`. Render uses one web service; set the same environment variables in the dashboard and configure the health check at /api/v1/health.
+Production: `npm ci --include=dev`, `npm run build`, then `npm start`. Render uses one web service; set the same environment variables in the dashboard and configure the health check at /api/v1/health.
 
 ## Data and upgrades
 
@@ -51,6 +51,8 @@ Exam images, Listening media and Speaking recordings use the configured media st
     npm run build
     npx playwright install chromium
     npm run test:e2e
+
+GitHub Actions runs these checks against MongoDB 7 and Chromium using the committed lockfile. Browser tests use local media storage; a private R2 deployment needs separate verification.
 
 Set RUN_DB_TESTS=1 for MongoDB integration tests. Use a separate test MongoDB instance; tests create and remove their own randomly named test database.
 

@@ -26,15 +26,15 @@ jobs:
       TEACHER_PASSWORD: ci-only-password
       TEACHER_NAME: CI Teacher
       PORT: 8000
+      MEDIA_STORAGE: local
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
-        run: npm install --include=dev
-      - name: Export generated lockfile for migration review
-        run: node -e 'const s=require("fs").readFileSync("package-lock.json","utf8");for(let i=0;i<s.length;i+=1000)console.log("LOCK_CHUNK "+String(i).padStart(8,"0")+" "+JSON.stringify(s.slice(i,i+1000)))'
+        run: npm ci --include=dev
       - name: Typecheck
         run: npm run typecheck
       - name: Unit and database integration tests
@@ -73,4 +73,3 @@ jobs:
           path: |
             test-results/
             playwright-report/
-            package-lock.json

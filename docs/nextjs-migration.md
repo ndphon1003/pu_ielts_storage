@@ -1,4 +1,4 @@
-# Next.js migration (draft)
+# Next.js migration status
 
 All application routes are now implemented in React / Next App Router. The production API is implemented using Next.js Node runtime Route Handlers with the existing TypeScript domain services, Mongoose models, seeds and validation. Production uses one process via next start. The legacy Angular and Express source trees have been removed; the app uses a single root Next.js package.
 
@@ -12,11 +12,12 @@ All application routes are now implemented in React / Next App Router. The produ
 
 ## Deployment
 
-One Render Web Service, root directory repository root, npm install --include=dev && npm run build, npm start, health check /api/v1/health. Configure MongoDB Atlas, teacher credentials and private R2 bucket credentials as environment variables. Render supplies PORT.
+One Render Web Service, root directory repository root, npm ci --include=dev && npm run build, npm start, health check /api/v1/health. Configure MongoDB Atlas, teacher credentials and private R2 bucket credentials as environment variables. Render supplies PORT.
 
-## Remaining acceptance gates
+## Validation and remaining acceptance gates
 
-- Verify typecheck, build, original backend integration tests, React browser regression tests and all supported IELTS layouts, recordings and save/reload behavior.
-- Add a reproducible lockfile.
+- The cleanup commit `7d87735` passed typecheck, unit and MongoDB integration tests, production build and the native Next server smoke test in [CI run 23](https://github.com/ndphon1003/pu_ielts_storage/actions/runs/47150911868). Browser regression tests passed 7/8; the matching drag-and-drop assertion failed.
+- The root npm lockfile is recovered from that CI run and committed. CI and Render use `npm ci` for reproducible dependency installs.
+- The matching browser test uses explicit pointer movements to exercise native drag-and-drop, retaining the assertion and the tap/select and save/reload checks. Re-run all checks on the updated PR before merging; a green result is not assumed.
 - Verify R2 on a real private bucket (CI uses local storage); existing local media must be copied before switching storage. No production account or bucket credentials are configured by this PR.
-- Legacy framework source removed after the previous CI run passed; rerun the full checks against the cleanup commit. No main merge yet.
+- Back up the database and media before deploying the migration. No main merge yet.

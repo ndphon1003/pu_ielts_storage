@@ -451,7 +451,27 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await enterGuest(page, await exportLink(page, 'Reading formats coverage'));
   await page.getByRole('radio', { name: 'TRUE', exact: true }).check();
   const board = page.getByRole('region', { name: 'Matching questions' });
-  await board.getByRole('button', { name: /A Opening the library/ }).dragTo(board.locator('.matching-target').first());
+  // Keep both ends in view inside the independently scrolling Reading panel.
+  const source = board.getByRole('button', { name: /A Opening the library/ });
+  const target = board.locator('.matching-target').first();
+  await target.scrollIntoViewIfNeeded();
+  await source.scrollIntoViewIfNeeded();
+  await expect(source).toBeInViewport();
+  await expect(target).toBeInViewport();
+  const from = (await source.boundingBox())!;
+  const to = (await target.boundingBox())!;
+  const x = to.x + to.width / 2;
+  const y = to.y + to.height / 2;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(x, y, { steps: 15 });
+    // Native HTML dragover can require a second mouse movement in Chromium.
+    await page.mouse.move(x + 1, y);
+    await page.mouse.move(x, y);
+  } finally {
+    await page.mouse.up();
+  }
   await expect(board.getByRole('combobox', { name: 'Answer 2', exact: true })).not.toHaveValue('');
   await board.getByRole('button', { name: 'Clear answer 2', exact: true }).click();
   await board.getByRole('button', { name: /B A new building/ }).click();
