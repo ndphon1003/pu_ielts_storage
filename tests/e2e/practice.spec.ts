@@ -471,6 +471,12 @@ test('teacher authors native Reading formats and guest answers survive reload on
   const board = page.getByRole('region', { name: 'Matching questions' });
   const answer = board.getByRole('combobox', { name: 'Answer 2', exact: true });
   await expect(board.getByRole('combobox')).toHaveCount(1);
+  const reference = board.getByRole('region', {name:'Shared answer choices'});
+  await expect(reference).toBeVisible();
+  await expect(reference.getByRole('listitem')).toHaveCount(3);
+  await expect(reference.getByRole('listitem').nth(0)).toContainText('Opening the library');
+  await expect(reference.getByRole('listitem').nth(1)).toContainText('A new building');
+  await expect(reference.getByRole('button')).toHaveCount(0);
   await expect(board.locator('[draggable="true"], .matching-target')).toHaveCount(0);
   await expect(answer).toHaveValue('');
   await answer.selectOption({ label: 'B · A new building' });
@@ -481,6 +487,7 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await answer.selectOption({ label: 'A · Opening the library' });
   const matching = await answer.inputValue();
   await expect(answer.locator('option:checked')).toHaveText('A · Opening the library');
+  await expect(reference.getByRole('listitem')).toHaveCount(3);
   await page.getByRole('textbox', { name: 'Answer 3', exact: true }).fill('nine');
   await page.getByRole('textbox', { name: 'Answer 4', exact: true }).fill('eight');
   await page.getByRole('textbox', { name: 'Answer 5', exact: true }).fill('library');

@@ -19,7 +19,7 @@ Select **Question format** in each question group. True/False and Yes/No formats
 
 Select a **Question layout**:
 
-- **Question list**: ordinary questions or matching prompts with one dropdown per question. Each dropdown lists the available shared options; choose the empty option to clear an answer.
+- **Question list**: ordinary questions or matching prompts with one dropdown per question. A static list of all shared options appears above the matching questions for easy reference, including unused or already selected options. Each dropdown lists its available options; choose the empty option to clear an answer. The reference list is not draggable or clickable.
 - **Text with gaps**: insert an answer as its question number in brackets, such as `The library opens at [3].` Each question must appear exactly once.
 - **Table with gaps**: edit cells visually, add or delete rows and columns, and insert numbered answer slots. The Advanced template still accepts one row per line and columns separated with `|`, for example `Library | [3]`.
 - **Flow chart with gaps**: enter one step per line, using question-number gaps where answers belong.
