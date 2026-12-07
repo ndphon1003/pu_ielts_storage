@@ -41,8 +41,9 @@ for (const action of ['progress', 'submit'] as const) {
         const key = exam.get('answerKey');
         if (key && Object.keys(key).length) {
           const {skills, points, feedback} = gradeAutomatically((await serializeExams([exam]))[0], key, input.answers);
-          attempt.set('autoResult', {skills, points});
-          attempt.set('grading.questionFeedback', feedback);
+          // Mongoose Map cannot cast a null-prototype dictionary; use an actual Map.
+          attempt.set('autoResult', {skills, points: Object.fromEntries(Object.entries(points))});
+          attempt.set('grading.questionFeedback', new Map(Object.entries(feedback)));
         }
       }
       await attempt.save();
