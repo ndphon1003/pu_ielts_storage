@@ -21,11 +21,21 @@ test('theme registry is the single source of ids and assets',()=>{
 });
 test('new theme inherits omitted tokens without modifying shared UI',()=>{
  const next={id:'spring',name:'Spring',description:'Test',layout:'illustrated' as const,tokens:{primary:'#345c40'},assets:{}};
- const resolved=resolveTheme('spring',[...THEME_DEFINITIONS,next]);
+ const definitions=[...THEME_DEFINITIONS,next];
+ const resolved=resolveTheme('spring',definitions);
  assert.equal(resolved.primary,'#345c40');
  assert.equal(resolved.tokens.ink,BASE_TOKENS.ink);
  assert.equal(resolved.tokens['theme-sidebar-background'],BASE_TOKENS['theme-sidebar-background']);
  assert.equal(resolved.banner,undefined);
+ const vars=themeVariables('spring',definitions);
+ assert.equal(vars['--theme-sidebar-display'],'none');
+ assert.equal(vars['--theme-study-default-display'],'block');
+ assert.equal(vars['--theme-loading-default-display'],'block');
+ assert.equal(vars['--theme-hero-art'],'none');
+ assert.ok(themeStyles(definitions).includes('html[data-site-theme="spring"]'));
+ assert.ok(themeBootstrapScript(definitions).includes('"spring":"illustrated"'));
+ assert.ok(previewStyle('spring',definitions)['--sample-sidebar-bg'].includes('#345c40'));
+ assert.ok(!previewStyle('spring',definitions)['--sample-sidebar-bg'].includes('var('));
  assert.equal(themeVariables('basic')['--theme-sidebar-display'],'none');
  assert.equal(themeVariables('christmas')['--theme-sidebar-display'],'block');
  assert.equal(themeVariables('halloween')['--theme-loading-display'],'block');

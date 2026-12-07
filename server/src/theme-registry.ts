@@ -184,20 +184,26 @@ export function resolveTheme(id:unknown, definitions:ThemeDefinition[]=THEME_DEF
 }
 const assetUrl=(path?:string)=>path?'url('+JSON.stringify(path)+')':'none';
 // All visual slots are inherited CSS custom properties; no page needs theme IDs.
-export function themeVariables(id:unknown){
- const t=resolveTheme(id);
+export function themeVariables(id:unknown, definitions:ThemeDefinition[]=THEME_DEFINITIONS){
+ const t=resolveTheme(id,definitions);
  // Basic retains the existing base stylesheet; only slot defaults are needed.
- const tokens=id===DEFAULT_THEME?{}:Object.fromEntries(Object.entries(t.tokens).map(([key,value])=>['--'+key,value]));
+ const tokens=t.id===DEFAULT_THEME?{}:Object.fromEntries(Object.entries(t.tokens).map(([key,value])=>['--'+key,value]));
  return {...tokens,'--theme-hero-art':assetUrl(t.assets.hero),'--theme-sidebar-art':assetUrl(t.assets.sidebar),'--theme-header-art':assetUrl(t.assets.header),'--theme-trim-art':assetUrl(t.assets.trim),'--theme-loading-art':assetUrl(t.assets.loading),
   '--theme-loading-display':t.assets.loading?'block':'none','--theme-loading-default-display':t.assets.loading?'none':'block','--theme-sidebar-display':t.assets.sidebar?'block':'none','--theme-sidebar-space':t.assets.sidebar?'clamp(120px,30vh,270px)':'0px','--theme-sidebar-space-small':t.assets.sidebar?'clamp(78px,19vh,125px)':'0px','--theme-sidebar-note-display':t.assets.sidebar?'none':'block',
   '--theme-study-display':t.assets.hero?'block':'none','--theme-study-default-display':t.assets.hero?'none':'block'};
 }
-export function themeStyles(){return THEME_IDS.map(id=>'html[data-site-theme="'+id+'"]{'+Object.entries(themeVariables(id)).map(([k,v])=>k+':'+v+';').join('')+'}').join('\n');}
-export function themeBootstrapScript(){
- const layouts=Object.fromEntries(THEME_DEFINITIONS.map(t=>[t.id,t.layout]));
+export function themeStyles(definitions:ThemeDefinition[]=THEME_DEFINITIONS){return definitions.map(t=>'html[data-site-theme="'+t.id+'"]{'+Object.entries(themeVariables(t.id,definitions)).map(([k,v])=>k+':'+v+';').join('')+'}').join('\n');}
+export function themeBootstrapScript(definitions:ThemeDefinition[]=THEME_DEFINITIONS){
+ const layouts=Object.fromEntries(definitions.map(t=>[t.id,t.layout]));
  return '(function(){var r=document.documentElement,m='+JSON.stringify(layouts)+';try{var t=localStorage.getItem("ielts-site-theme");if(Object.prototype.hasOwnProperty.call(m,t)){r.dataset.siteTheme=t;r.dataset.themeLayout=m[t];return;}}catch(e){}r.dataset.themePending="true";})();';
 }
-export function previewStyle(id:unknown){
- const t=resolveTheme(id),p=t.tokens;
- return {'--sample-primary':t.primary,'--sample-accent':t.accent,'--sample-bg':t.background,'--sample-soft':t.soft,'--sample-ink':t.ink,'--sample-header-bg':p['theme-header-background'].startsWith('var(')?t.primary:p['theme-header-background'],'--sample-header-art':assetUrl(t.assets.header),'--sample-sidebar-bg':t.layout==='illustrated'?p['theme-sidebar-background']:'#fff','--sample-sidebar-text':t.layout==='illustrated'?p['theme-sidebar-text']:t.ink,'--sample-sidebar-active':t.layout==='illustrated'?p['theme-sidebar-heading']:t.primary,'--sample-sidebar-marker':t.layout==='illustrated'?p['theme-preview-marker']:t.soft};
+// Resolve token references against the preview selection, never the active DOM root.
+function previewToken(tokens:Record<string,string>,key:string,seen=new Set<string>()):string {
+ if(seen.has(key))throw new Error('Circular design token: '+key);
+ const next=new Set(seen);next.add(key);
+ return (tokens[key]??'transparent').replace(/var\(--([\w-]+)\)/g,(_match,name:string)=>previewToken(tokens,name,next));
+}
+export function previewStyle(id:unknown,definitions:ThemeDefinition[]=THEME_DEFINITIONS){
+ const t=resolveTheme(id,definitions),p=(key:string)=>previewToken(t.tokens,key);
+ return {'--sample-primary':p('primary'),'--sample-accent':p('theme-accent'),'--sample-bg':p('background'),'--sample-soft':p('theme-tint'),'--sample-ink':p('ink'),'--sample-header-bg':p('theme-header-background'),'--sample-header-art':assetUrl(t.assets.header),'--sample-sidebar-bg':t.layout==='illustrated'?p('theme-sidebar-background'):'#fff','--sample-sidebar-text':t.layout==='illustrated'?p('theme-sidebar-text'):p('ink'),'--sample-sidebar-active':t.layout==='illustrated'?p('theme-sidebar-heading'):p('primary'),'--sample-sidebar-marker':t.layout==='illustrated'?p('theme-preview-marker'):p('theme-tint')};
 }

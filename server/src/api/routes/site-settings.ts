@@ -7,7 +7,8 @@ export const siteSettingsRouter = Router();
 const key = { code: 'GLOBAL_APPEARANCE', version: 1 };
 siteSettingsRouter.get('/settings/theme', async (_request, response) => {
   const settings = await SiteSettingsModel.findOne(key).lean();
-  response.json({ theme: validTheme(settings?.theme) ? settings.theme : DEFAULT_THEME });
+  const storedTheme=settings?.theme;
+  response.json({ theme: validTheme(storedTheme) ? storedTheme : DEFAULT_THEME });
 });
 siteSettingsRouter.put('/settings/theme', requireAuth, requireTeacher, async (request, response) => {
   const body = request.body;

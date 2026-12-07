@@ -13,7 +13,7 @@ html[data-site-theme]:not([data-site-theme="basic"]) .btn:not(.btn-secondary):no
 html[data-site-theme]:not([data-site-theme="basic"]) .btn:not(.btn-secondary):not(.btn-danger):hover:not(:disabled) {background:var(--primary-hover)}
 html[data-site-theme]:not([data-site-theme="basic"]) :where(.sidebar nav a.active,.sidebar nav a:hover,.question-navigation button.active,.question-navigation button:hover,.editor-sections button.active,.exam-status-filter button[aria-pressed="true"],.choice.selected,.reading-workspace .choice.selected,.answer-key-icon,.answer-key-section-icon,.answer-key-number,.editor-restore-section,.theme-option.selected) {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
 html[data-site-theme]:not([data-site-theme="basic"]) .sidebar nav a.active::before {background:var(--primary)}
-html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>a.answered {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>a.answered {background:#e7f1e8;color:#145b41;border-color:#a9cbb4}
 html[data-site-theme]:not([data-site-theme="basic"]) :where(.back-link,.text-link,.text-button:not(.danger-text),.wizard-steps button.active,.brand b,.title-dot,.auth-story-content h1 span,.public-intro h1 span,.workspace-skill,.theme-current) {color:var(--theme-link)}
 html[data-site-theme]:not([data-site-theme="basic"]) :where(.eyebrow,.nav-caption,.sidebar nav a:not(.active),.sidebar-signout,.breadcrumb,.editor-field,.field-label,.answer-key-skill,.answer-key-group-label) {color:var(--muted)}
 html[data-site-theme]:not([data-site-theme="basic"]) :where(.topbar,.focus-header) {box-shadow:inset 0 3px var(--theme-accent)}
@@ -71,7 +71,7 @@ html[data-theme-layout="illustrated"] .page-heading .eyebrow{color:var(--theme-k
 .theme-banner-kicker{font-size:10px;letter-spacing:.14em;color:var(--theme-banner-accent);font-weight:750}
 .theme-banner h2{font-size:clamp(23px,3vw,34px);line-height:1.2;color:var(--theme-banner-text);margin:7px 0}
 .theme-banner p{font-size:13px;color:var(--theme-banner-muted);margin:0}
-.default-study-art{display:var(--theme-study-default-display,block)!important}
+html[data-site-theme] .default-study-art{display:var(--theme-study-default-display,block)}
 .theme-study-art{display:var(--theme-study-display,none);border:1px solid var(--theme-accent);border-radius:12px;background:var(--theme-hero-art) center/contain no-repeat;aspect-ratio:1200/340;margin:24px auto 0;width:100%}
 .theme-home-art{margin:0 auto 24px}
 html[data-theme-layout="illustrated"] .public-home{background:radial-gradient(ellipse at top,var(--theme-public-glow),var(--background) 65%)}
@@ -97,7 +97,7 @@ html[data-theme-layout="illustrated"] .theme-option.selected{background:var(--th
 @media(max-width:760px){html[data-theme-layout="illustrated"] .theme-banner{min-height:138px;padding:15px;background-position:62% center}.theme-banner-copy{max-width:66%}.theme-banner p{font-size:11px}.theme-banner-kicker{font-size:8px}.theme-live-preview{grid-template-columns:1fr}.theme-demo-header span{display:none}}
 
 
-/* Christmas refinement: scoped contrast, uncropped artwork, compact settings. */
+/* Illustrated layout refinement: scoped contrast, uncropped artwork, compact settings. */
 html[data-theme-layout="illustrated"] body .app-shell>.sidebar{
  padding-top:25px;background:var(--theme-sidebar-background);
 }
@@ -177,7 +177,7 @@ html[data-theme-layout="illustrated"] .theme-settings-layout .theme-live-preview
 @media(max-width:760px){html[data-theme-layout="illustrated"] body .app-shell .topbar{height:75px;padding-top:15px;background-position:right bottom}html[data-theme-layout="illustrated"] .theme-banner{grid-template-columns:1fr}.theme-banner-copy{grid-column:1;grid-row:1;padding:17px 18px 0}.theme-banner-art{grid-column:1;grid-row:2}.theme-banner h2{font-size:24px}.theme-settings-layout .theme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}.theme-settings-layout .theme-live-preview{grid-template-columns:1fr}.theme-settings-layout .theme-settings-panel{padding:15px}.theme-header-actions{width:100%}}
 @media(max-height:650px){html[data-theme-layout="illustrated"] body .app-shell .sidebar .sidebar-bottom{padding-top:var(--theme-sidebar-space-small,0px)}}
 
-/* Learner and login Christmas screens. Scope the dark story panel explicitly:
+/* Illustrated learner and login screens. Scope the dark story panel explicitly:
    the shared seasonal :is() rules above otherwise win the specificity contest. */
 html[data-theme-layout="illustrated"] body .auth-layout{
  grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--background)

@@ -861,6 +861,20 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.goto('/');await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
+ await expect(page.locator('.default-study-art')).toBeVisible();
+ await expect(page.locator('.theme-home-art')).toBeHidden();
+ await page.setViewportSize({width:1440,height:1000});
+ await page.goto('/teacher/settings');
+ await page.getByRole('radio',{name:/Basic/}).check();
+ await page.getByRole('button',{name:'Apply theme',exact:true}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-site-theme','basic');
+ await expect(page.locator('html')).toHaveAttribute('data-theme-layout','plain');
+ await expect(page.locator('.theme-banner')).toHaveCount(0);
+ await expect(page.locator('.theme-sidebar-art')).toBeHidden();
+ await expect(page.locator('.sidebar-note')).toBeVisible();
+ await page.goto('/login');
+ await expect(page.locator('.default-study-art')).toBeVisible();
+ await expect(page.locator('.theme-auth-art')).toBeHidden();
 });
 
 test('Christmas learner invitation, login, timed workspace and results use readable seasonal colours',async({page})=>{
