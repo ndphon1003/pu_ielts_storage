@@ -46,6 +46,9 @@ export const attemptSchema = new Schema({
     writing: answerMap(),
     speaking: answerMap(),
   },
+  deadlineAt: { type: Date, default: null },
+  timedOut: { type: Boolean, default: false },
+  tabSwitchCount: { type: Number, default: 0, min: 0, max: 100000, validate: Number.isInteger },
   autoResult: { type: Schema.Types.Mixed, default: undefined },
   grading: {
     questionFeedback: { type: Map, of: feedbackSchema, default: () => new Map() },
@@ -96,7 +99,7 @@ attemptSchema.pre('save', async function () {
   const questions = getExamQuestions(exam);
   const formatIds = [...new Set(questions.flatMap(question => question.formatId ? [question.formatId] : []))];
   const formats = await QuestionFormatModel.find({ _id: { $in: formatIds } });
-  assertAnswerMapping(questions, formats, this.answers, ['SUBMITTED', 'GRADED'].includes(this.status));
+  assertAnswerMapping(questions, formats, this.answers, ['SUBMITTED', 'GRADED'].includes(this.status) && !this.timedOut);
 
   const questionIds = new Set(questions.map(question => question.id));
   for (const questionId of this.grading?.questionFeedback?.keys() ?? []) {

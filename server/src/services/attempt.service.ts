@@ -16,8 +16,9 @@ function string(value: unknown, name: string, max: number): string {
 
 export function parseAttemptUpdate(value: unknown) {
   const body = object(value, 'request');
-  if (Object.keys(body).some(key => !['answers', 'elapsedSeconds'].includes(key))) throw new Error('Request contains unsupported fields');
+  if (Object.keys(body).some(key => !['answers', 'elapsedSeconds', 'tabSwitchCount'].includes(key))) throw new Error('Request contains unsupported fields');
   if (!Number.isInteger(body.elapsedSeconds) || Number(body.elapsedSeconds) < 0 || Number(body.elapsedSeconds) > 31_536_000) throw new Error('elapsedSeconds must be a non-negative integer');
+  if (body.tabSwitchCount !== undefined && (!Number.isInteger(body.tabSwitchCount) || Number(body.tabSwitchCount) < 0 || Number(body.tabSwitchCount) > 100000)) throw new Error('tabSwitchCount must be a non-negative integer up to 100000');
   const inputAnswers = object(body.answers, 'answers');
   if (Object.keys(inputAnswers).some(key => !skills.includes(key as typeof skills[number]))) throw new Error('answers contains an invalid skill');
   const answers: Record<string, Record<string, unknown>> = {};
@@ -39,7 +40,7 @@ export function parseAttemptUpdate(value: unknown) {
       }
     }
   }
-  return { answers, elapsedSeconds: Number(body.elapsedSeconds) };
+  return { answers, elapsedSeconds: Number(body.elapsedSeconds), tabSwitchCount: body.tabSwitchCount === undefined ? undefined : Number(body.tabSwitchCount) };
 }
 
 export async function parseGrading(value: unknown, attempt: { examId: unknown }, publish: boolean) {

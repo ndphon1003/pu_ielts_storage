@@ -78,6 +78,7 @@ export const examSchema = new Schema({
   description: { type: String, default: '' },
   cover: { type: String, enum: ['mountains', 'forest', 'writing', 'speaking', 'listening'], default: 'mountains' },
   formatId: formatRef(),
+  durationMinutes: { type: Number, default: null, min: 1, max: 600, validate: { validator: (v: number | null) => v == null || Number.isInteger(v), message: 'Duration must be whole minutes' } },
   answerKey: { type: Schema.Types.Mixed, select: false, default: undefined },
   status: { type: String, enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'], default: 'DRAFT', required: true },
   listening: {
@@ -178,7 +179,7 @@ examSchema.pre('save', async function () {
   if (!this.isNew) {
     const stored = await ExamModel.findById(this._id).select('status');
     if (stored && stored.status !== 'DRAFT') {
-      if (['formatId', 'listening', 'reading', 'writing', 'speaking'].some(path => this.isModified(path))) {
+      if (['formatId', 'durationMinutes', 'answerKey', 'listening', 'reading', 'writing', 'speaking'].some(path => this.isModified(path))) {
         throw new Error('Published exam content is locked; copy it into a new exam to edit');
       }
       if (this.status === 'DRAFT') throw new Error('Published exams cannot return to draft');

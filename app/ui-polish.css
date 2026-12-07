@@ -518,3 +518,25 @@ td small {font-size:12px}
  .answer-key-fields {grid-column:2}
  .answer-key-field input:not([type]),.answer-key-field select {min-height:40px}
 }
+
+/* Exam countdown and tab integrity. */
+.exam-timing-settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,240px);align-items:center;gap:16px;border:1px solid var(--line);border-radius:10px;background:#f7faff;padding:16px;margin-top:20px}
+.exam-timing-settings h3{display:flex;align-items:center;gap:8px;margin:0 0 5px}
+.exam-timing-settings p{margin:0;font-size:13px;line-height:1.5}
+.exam-timing-settings .editor-field{margin:0;min-width:0}
+.exam-tab-count{display:inline-flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;color:#536783}
+.exam-tab-count.has-switches{color:#b45309;font-weight:650}
+.exam-tab-count .ui-icon{width:16px;height:16px}
+.exam-timer.timer-urgent{background:#fef2f2;color:#b91c1c;border-color:#fecaca;font-weight:700}
+.exam-tab-warning{display:flex;align-items:flex-start;gap:12px;padding:12px 15px;margin-bottom:16px;border:1px solid #f5ca89;background:#fffbeb;border-radius:9px;color:#92400e}
+.exam-tab-warning>div{flex:1;min-width:0}
+.exam-tab-warning p{color:#92400e;margin:3px 0 0;font-size:13px}
+.exam-time-overlay{position:fixed;inset:0;z-index:1000;background:#172d4e70;display:grid;place-items:center;padding:20px}
+.exam-time-overlay>.card{padding:26px;max-width:430px;text-align:center}
+.exam-time-overlay .ui-icon{color:#b91c1c;width:32px;height:32px}
+.session-integrity{display:grid;gap:5px;margin-top:12px;color:#536783;font-size:12px}
+.session-integrity span{display:flex;align-items:center;gap:5px}
+.session-integrity .ui-icon{width:15px;height:15px}
+.exam-entry-rules{padding:12px;border:1px solid var(--line);background:#f4f8ff;border-radius:8px}
+.exam-entry-rules p{margin:4px 0 0;font-size:13px}
+@media(max-width:650px){.exam-timing-settings{grid-template-columns:1fr}.exam-tab-count{font-size:10px;gap:3px}.exam-tab-count .ui-icon{display:none}.focus-header .exam-tab-count{max-width:92px;white-space:normal;line-height:1.2}}

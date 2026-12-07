@@ -6,6 +6,7 @@ import { settings } from '../src/core/config.js';
 import { initializeDatabase } from '../src/core/initialize-database.js';
 import { issueToken } from '../src/core/jwt.js';
 import { handleApi } from '../src/app.js';
+import { AttemptModel } from '../src/models/attempt.model.js';
 
 test('real API persists auto results and keeps answer keys private until submission', { skip: process.env.RUN_DB_TESTS !== '1', timeout: 30000 }, async () => {
   const dbName = 'pu_ielts_auto_test_' + randomUUID().replaceAll('-', '');
@@ -58,6 +59,37 @@ test('real API persists auto results and keeps answer keys private until submiss
     assert.equal(reloaded.attempt.grading.releasedAt,null);
     assert.equal((await api('/attempts/'+attempt._id,'GET',teacher)).attempt.grading.questionFeedback.r1.score,1);
     await api('/attempts/'+attempt._id+'/progress','PUT',accessToken,{answers:{},elapsedSeconds:61},409);
+    // Timed exam uses a server deadline, monotonic tab count and last saved answers.
+    await api('/exams','POST',teacher,{...payload,durationMinutes:0},400);
+    const timedPayload = {...payload,durationMinutes:1};
+    const timedExam = (await api('/exams','POST',teacher,timedPayload,201)).exam;
+    assert.equal(timedExam.durationMinutes,1);
+    const invite = await api('/exams/'+timedExam._id+'/invitations','POST',teacher,{},201);
+    const started = await api('/invitations/'+invite.token+'/start','POST',undefined,{
+      clientKey:randomBytes(32).toString('base64url'),learner:{fullName:'Timed learner',email:'timed@example.test'},
+    },201);
+    const id = started.attempt._id, auth = started.accessToken;
+    assert.equal(Date.parse(started.attempt.deadlineAt)-Date.parse(started.attempt.startedAt),60000);
+    const savedAnswers = {reading:{r1:{text:'color'}},listening:{}};
+    await api('/attempts/'+id+'/progress','PUT',auth,{answers:savedAnswers,elapsedSeconds:0,tabSwitchCount:2});
+    const saved = await api('/attempts/'+id+'/progress','PUT',auth,{answers:savedAnswers,elapsedSeconds:0,tabSwitchCount:1});
+    assert.equal(saved.attempt.tabSwitchCount,2);
+    assert.equal(saved.attempt.deadlineAt,started.attempt.deadlineAt);
+    // Move both timestamps back, simulating expiry without waiting a minute.
+    await AttemptModel.updateOne({_id:id},{$set:{startedAt:new Date(Date.now()-61000),deadlineAt:new Date(Date.now()-1000)}});
+    const late = await api('/attempts/'+id+'/progress','PUT',auth,{
+      answers:{reading:{r1:{text:'wrong'},r2:{selectedOptionIds:['a']}}},elapsedSeconds:999,tabSwitchCount:3,
+    });
+    assert.equal(late.attempt.status,'SUBMITTED');
+    assert.equal(late.attempt.timedOut,true);
+    assert.equal(late.attempt.elapsedSeconds,60);
+    assert.equal(late.attempt.tabSwitchCount,2);
+    assert.equal(late.attempt.answers.reading.r1.text,'color');
+    assert.equal(late.attempt.autoResult.skills.reading.correct,1);
+    assert.equal(late.attempt.autoResult.points.r2.score,0);
+    const teacherResult = await api('/attempts/'+id,'GET',teacher);
+    assert.equal(teacherResult.attempt.timedOut,true);
+    await api('/attempts/'+id+'/progress','PUT',auth,{answers:{},elapsedSeconds:61},409);
   } finally {
     const db=mongoose.connection.db;
     if(db?.databaseName===dbName && /^pu_ielts_auto_test_[a-f0-9]{32}$/.test(dbName)) await db.dropDatabase();

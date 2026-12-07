@@ -68,6 +68,7 @@ export interface Exam {
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   createdAt: string;
   cover: string;
+  durationMinutes?: number | null;
   answerKey?: Record<string, string[]>;
   listening: {
     mediaMode: 'SHARED' | 'PER_PART';
@@ -105,6 +106,9 @@ export interface Attempt {
   revokedAt: string | null;
   answers: Answers;
   grading: Grading;
+  deadlineAt?: string | null;
+  timedOut?: boolean;
+  tabSwitchCount?: number;
   autoResult?: {
     skills: Partial<Record<'reading' | 'listening', { correct: number; total: number }>>;
     points: Record<string, { score: number; total: number; skill: string; correctAnswers?: string[] }>;

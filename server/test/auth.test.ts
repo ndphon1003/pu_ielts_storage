@@ -46,7 +46,7 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     assert.equal('invitationTokenHash' in invitation.attempt, false);
     const preview = await request('/invitations/' + invitation.token);
     const info = await preview.json() as any;
-    assert.deepEqual(Object.keys(info.exam).sort(), ['description', 'skills', 'title']);
+    assert.deepEqual(Object.keys(info.exam).sort(), ['description', 'durationMinutes', 'skills', 'title']);
     assert.equal(info.invitation.claimed, false);
     const learner = { fullName: 'Minh Nguyen', email: ' Minh@Example.test ', phone: '0901234567', className: 'IELTS A' };
     const clientKey = randomBytes(32).toString('base64url');
