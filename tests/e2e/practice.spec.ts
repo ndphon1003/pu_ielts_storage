@@ -1009,16 +1009,24 @@ test('Christmas learner invitation, login, timed workspace and results use reada
   const art=header.querySelector('.theme-result-art')!.getBoundingClientRect();
   const link=header.querySelector('.back-link')!.getBoundingClientRect();
   const box=header.getBoundingClientRect();
-  return {desktop:art.left>=copy.right-1,mobile:art.top>=copy.bottom-1,inside:link.left>=box.left&&link.top>=box.top&&link.right<=box.right&&link.bottom<=box.bottom};
+  const content=header.parentElement!.querySelector('.review-layout')!.getBoundingClientRect();
+  return {
+   desktop:art.left>=copy.right-1,mobile:art.top>=copy.bottom-1,
+   inside:link.left>=box.left&&link.top>=box.top&&link.right<=box.right&&link.bottom<=box.bottom,
+   fullBleed:Math.abs(box.left)<=1&&Math.abs(box.top+window.scrollY)<=1&&Math.abs(box.right-document.documentElement.clientWidth)<=1,
+   artAtRight:Math.abs(art.right-box.right)<=1,
+   contentInset:content.left>=18&&content.right<=document.documentElement.clientWidth-18
+  };
  });
- expect(await resultGeometry()).toMatchObject({desktop:true,inside:true});
+ expect(await resultGeometry()).toMatchObject({desktop:true,inside:true,fullBleed:true,artAtRight:true,contentInset:true});
+ await expect(resultHeader).toHaveCSS('border-top-left-radius','0px');
  await expect(page.locator('body>.theme-particles')).toBeVisible();
  await expect(page.locator('.theme-result-header-decorated .theme-particles')).toHaveCount(0);
  await expect(page.locator('.review-nav button.active')).toHaveCSS('color','rgb(116, 31, 51)');
  await page.screenshot({path:'test-results/christmas-learner-results.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- expect(await resultGeometry()).toMatchObject({mobile:true,inside:true});
+ expect(await resultGeometry()).toMatchObject({mobile:true,inside:true,fullBleed:true,artAtRight:true,contentInset:true});
  await expect(resultBack).toBeVisible();
  await page.screenshot({path:'test-results/christmas-learner-results-mobile.png',fullPage:true});
 });
