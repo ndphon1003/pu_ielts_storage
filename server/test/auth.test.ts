@@ -121,6 +121,21 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     assert.equal(all.attempts.length, 2);
     assert.equal(all.attempts.every((a: any) => !('accessTokenHash' in a) && !('studentId' in a)), true);
     assert.equal(await AttemptModel.countDocuments(), 2);
+    // A deleted exam cascades to every attempt status and invalidates its links.
+    const unused = await (await request('/exams/' + exam._id + '/invitations','POST',{},teacher.accessToken)).json() as any;
+    const active = await (await request('/exams/' + exam._id + '/invitations','POST',{},teacher.accessToken)).json() as any;
+    const activeSession = await (await request('/invitations/' + active.token + '/start','POST',{learner,clientKey:randomBytes(32).toString('base64url')})).json() as any;
+    const unrelated = await (await request('/exams/' + secondExam._id + '/invitations','POST',{},teacher.accessToken)).json() as any;
+    assert.equal((await request('/exams/'+exam._id,'DELETE',undefined,activeSession.accessToken)).status,403);
+    assert.equal(await AttemptModel.countDocuments({examId:exam._id}),4);
+    assert.equal((await request('/exams/'+exam._id,'DELETE',undefined,teacher.accessToken)).status,204);
+    assert.equal(await AttemptModel.countDocuments({examId:exam._id}),0);
+    assert.equal(await AttemptModel.countDocuments({examId:secondExam._id}),1);
+    assert.equal((await request('/exams/'+exam._id,'GET',undefined,teacher.accessToken)).status,404);
+    for(const token of [invitation.token,secondInvite.token,unused.token,active.token]) assert.equal((await request('/invitations/'+token)).status,404);
+    assert.equal((await request('/attempts/'+activeSession.attempt._id,'GET',undefined,activeSession.accessToken)).status,401);
+    assert.equal((await request('/invitations/'+unrelated.token)).status,200);
+    assert.equal((await request('/exams/'+exam._id,'DELETE',undefined,teacher.accessToken)).status,204);
     assert.deepEqual((await mongoose.connection.db!.listCollections().toArray()).map(c => c.name).sort(), ['attempts', 'common', 'exams']);
     settings.teacherPassword = 'rotated-test-password';
     assert.equal((await request('/auth/me', 'GET', undefined, teacher.accessToken)).status, 401);

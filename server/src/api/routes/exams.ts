@@ -51,9 +51,10 @@ examRouter.put('/exams/:id', requireAuth, requireTeacher, async (request, respon
 
 examRouter.delete('/exams/:id', requireAuth, requireTeacher, async (request, response) => {
   if (!isValidObjectId(request.params.id)) { response.status(400).json({ error: 'Invalid exam ID' }); return; }
-  if (await AttemptModel.exists({ examId: request.params.id })) { response.status(409).json({ error: 'This exam has student attempts and cannot be deleted' }); return; }
-  const result = await ExamModel.deleteOne({ _id: request.params.id });
-  if (!result.deletedCount) { response.status(404).json({ error: 'Exam not found' }); return; }
+  // Remove the parent first to stop new invitations. A retry also cleans up
+  // attempts if a previous request was interrupted between the two deletes.
+  await ExamModel.deleteOne({ _id: request.params.id });
+  await AttemptModel.deleteMany({ examId: request.params.id });
   response.status(204).send();
 });
 

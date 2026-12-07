@@ -16,8 +16,18 @@ invitationRouter.post('/exams/:id/invitations', requireAuth, requireTeacher, asy
   const exam = await ExamModel.findOne({ _id: request.params.id, status: 'PUBLISHED' });
   if (!exam) { response.status(409).json({ error: 'Publish this exam before exporting a link' }); return; }
   const token = randomBytes(32).toString('base64url');
-  const attempt = await AttemptModel.create({ examId: exam._id, status: 'INVITED', invitationTokenHash: hashToken(token) });
-  response.status(201).json({ token, attempt: serializeAttempt(attempt, 'TEACHER') });
+  try {
+    const attempt = await AttemptModel.create({ examId: exam._id, status: 'INVITED', invitationTokenHash: hashToken(token) });
+    // Cover an invitation created concurrently with a cascading exam deletion.
+    if (!await ExamModel.exists({ _id: exam._id })) {
+      await AttemptModel.deleteOne({ _id: attempt._id });
+      response.status(404).json({ error: 'Exam not found' }); return;
+    }
+    response.status(201).json({ token, attempt: serializeAttempt(attempt, 'TEACHER') });
+  } catch (error) {
+    if (!await ExamModel.exists({ _id: exam._id })) { response.status(404).json({ error: 'Exam not found' }); return; }
+    throw error;
+  }
 });
 invitationRouter.get('/invitations/:token', async (request, response) => {
   const token = String(request.params.token);
