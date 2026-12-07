@@ -815,10 +815,15 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','basic');
  await page.getByRole('button',{name:'Apply theme',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+ await expect(page.locator('.christmas-banner')).toBeVisible();
+ await expect(page.locator('.christmas-sidebar-art')).toBeVisible();
+ await expect(page.locator('.theme-live-christmas')).toBeVisible();
+ const artwork=await page.request.get('/themes/christmas/winter-night.svg');expect(artwork.ok()).toBe(true);
  await page.screenshot({path:'test-results/theme-christmas.png',fullPage:true});
  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
  await page.getByRole('radio',{name:/Halloween/}).check();await page.getByRole('button',{name:'Apply theme',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
+ await expect(page.locator('.christmas-banner')).toBeHidden();
  const link=await exportLink(page,'Reading practice');await enterGuest(page,link);
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
  await page.setViewportSize({width:390,height:844});
