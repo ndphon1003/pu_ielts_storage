@@ -540,3 +540,12 @@ td small {font-size:12px}
 .exam-entry-rules{padding:12px;border:1px solid var(--line);background:#f4f8ff;border-radius:8px}
 .exam-entry-rules p{margin:4px 0 0;font-size:13px}
 @media(max-width:650px){.exam-timing-settings{grid-template-columns:1fr}.exam-tab-count{font-size:10px;gap:3px}.exam-tab-count .ui-icon{display:none}.focus-header .exam-tab-count{max-width:92px;white-space:normal;line-height:1.2}}
+
+/* Restore individual exam sections without resetting a skill. */
+.editor-sections>.editor-section-skill{display:grid;gap:4px;margin-bottom:13px;min-width:0}
+.editor-section-skill>.workspace-skill{margin-bottom:3px}
+.editor-sections>.editor-section-skill>button.editor-restore-section{display:flex;justify-content:flex-start;align-items:center;gap:7px;margin:3px 0 0;padding:7px 9px;border:1px dashed #c5d8f3;border-radius:7px;background:#f8fbff;color:#285fb8;font-size:12px;text-align:left;min-height:34px;white-space:normal}
+.editor-restore-section:hover:not(:disabled){background:#edf4ff;border-color:#8aafe7}
+.editor-restore-section .ui-icon{width:15px;height:15px;flex:none}
+.editor-undo-section{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 12px;border:1px solid #d7e4f5;border-radius:8px;background:#f4f8ff;color:#34537d;font-size:13px}
+@media(max-width:1000px){.editor-sections>.editor-section-skill{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;flex:none}.editor-sections>.editor-section-skill>button.editor-restore-section{white-space:nowrap;width:auto;margin:0}.editor-section-skill>.workspace-skill{margin:0 6px 0 0}}
