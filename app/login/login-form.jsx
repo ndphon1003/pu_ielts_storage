@@ -1,5 +1,6 @@
 'use client';
 import Icon from '../../components/ui-icon';
+import {LoadingSpinner} from '../../components/themed-loading';
 
 import { useState } from 'react';
 import { teacherReturnPath } from '../../server/routing.mjs';
@@ -54,7 +55,7 @@ export default function LoginForm() {
       </div>
       {help && <p className="info-note">Use the teacher account configured by the site owner. Students do not need to log in.</p>}
       {error && <p className="field-error" role="alert">{error}</p>}
-      <button type="submit" className="btn login-submit" disabled={busy}>{busy ? 'Signing you in…' : 'Log in'}<Icon name="arrow"/></button>
+      <button type="submit" className="btn login-submit" disabled={busy}>{busy&&<LoadingSpinner/>}{busy ? 'Signing you in…' : 'Log in'}{!busy&&<Icon name="arrow"/>}</button>
     </form>
   );
 }

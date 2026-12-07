@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
+import { DEFAULT_THEME, THEME_IDS } from '../theme-registry.js';
 import { answerTypes, documentOptions, embeddedOptions, optionsField, positiveInteger, skills } from './shared.js';
 
 const writingTaskFormatSchema = new Schema({
@@ -122,5 +123,5 @@ export type QuestionFormatConfig = InferSchemaType<typeof questionFormatConfigSc
 
 // Mutable singleton settings are separate from immutable IELTS format configurations.
 export const SiteSettingsModel = CommonModel.discriminator('SiteSettings', new Schema({
-  theme: { type: String, enum: ['basic', 'christmas', 'halloween'], required: true, default: 'basic' },
+  theme: { type: String, enum: THEME_IDS, required: true, default: DEFAULT_THEME },
 }), 'SITE_SETTINGS');

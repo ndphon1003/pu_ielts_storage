@@ -1,4 +1,4 @@
- import { Router } from '../native-router.js';
+import { Router } from '../native-router.js';
 import { isValidObjectId, Types } from 'mongoose';
 import { requireAuth, requireTeacher } from '../middleware/auth.js';
 import { ExamModel } from '../../models/exam.model.js';
