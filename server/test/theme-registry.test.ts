@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { BASE_TOKENS, DEFAULT_THEME, THEME_DEFINITIONS, THEME_IDS, resolveTheme, themeStyles, themeVariables, previewStyle, validTheme, themeBootstrapScript } from '../src/theme-registry.js';
+test('theme registry is the single source of ids and assets',()=>{
+ assert.equal(new Set(THEME_IDS).size,THEME_IDS.length);
+ assert.equal(resolveTheme('unknown').id,DEFAULT_THEME);
+ assert.equal(validTheme('__proto__'),false);
+ for(const t of THEME_DEFINITIONS){
+  assert.match(t.id,/^[a-z][a-z0-9-]*$/);
+  assert.ok(validTheme(t.id));
+  for(const [slot,asset] of Object.entries(t.assets)){
+   assert.match(asset,/^\/[a-zA-Z0-9/_\-.]+$/);
+   assert.ok(existsSync(join(process.cwd(),'public',asset.slice(1))),slot+': '+asset);
+  }
+  assert.ok(themeStyles().includes('html[data-site-theme="'+t.id+'"]'));
+  assert.ok(themeBootstrapScript().includes('"'+t.id+'"'));
+  assert.equal(previewStyle(t.id)['--sample-primary'],resolveTheme(t.id).primary);
+ }
+});
+test('new theme inherits omitted tokens without modifying shared UI',()=>{
+ const next={id:'spring',name:'Spring',description:'Test',layout:'illustrated' as const,tokens:{primary:'#345c40'},assets:{}};
+ const resolved=resolveTheme('spring',[...THEME_DEFINITIONS,next]);
+ assert.equal(resolved.primary,'#345c40');
+ assert.equal(resolved.tokens.ink,BASE_TOKENS.ink);
+ assert.equal(resolved.tokens['theme-sidebar-background'],BASE_TOKENS['theme-sidebar-background']);
+ assert.equal(resolved.banner,undefined);
+ assert.equal(themeVariables('basic')['--theme-sidebar-display'],'none');
+ assert.equal(themeVariables('christmas')['--theme-sidebar-display'],'block');
+ assert.equal(themeVariables('halloween')['--theme-loading-display'],'block');
+});
+test('shared components and stylesheet do not branch on seasonal ids',()=>{
+ for(const path of ['components/theme-decoration.jsx','components/themed-loading.jsx','components/auth-layout.jsx','app/page.jsx','app/teacher/settings/page.jsx','app/teacher/teacher-provider.jsx','components/review.jsx','app/layout.jsx','app/site-themes.css']){
+  const source=readFileSync(path,'utf8');
+  assert.doesNotMatch(source,/\b(?:christmas|halloween)\b/i,path);
+ }
+});

@@ -3,6 +3,7 @@ import type { Attempt, Exam } from '../../lib/practice-types';
 import { emptyAnswers, emptyGrading } from '../../lib/exam-model.mjs';
 import { emptyExam, enableSkill } from '../../lib/exam-editor-model.mjs';
 import { gradeAutomatically, validateAnswerKey } from '../../server/src/services/auto-grading';
+import { validTheme } from '../../server/src/theme-registry';
 
 function fixtureExam(skill: 'reading' | 'writing' | 'speaking' | 'listening', n: number) {
   const exam = emptyExam();
@@ -65,7 +66,7 @@ test.beforeEach(async ({ page }) => {
     if(path==='/settings/theme'){
       if(method==='GET')return route.fulfill({json:{theme:siteTheme}});
       if(!isTeacher)return fail(403,'Teacher access required');
-      const body=request.postDataJSON();if(!['basic','christmas','halloween'].includes(body.theme))return fail(400,'Choose a supported theme');
+      const body=request.postDataJSON();if(!validTheme(body.theme))return fail(400,'Choose a supported theme');
       siteTheme=body.theme;return route.fulfill({json:{theme:siteTheme}});
     }
     if (path === '/auth/login') {
@@ -815,9 +816,9 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','basic');
  await page.getByRole('button',{name:'Apply theme',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
- await expect(page.locator('.christmas-banner')).toBeVisible();
- await expect(page.locator('.christmas-sidebar-art')).toBeVisible();
- const sidebarArt=page.locator('.christmas-sidebar-art');
+ await expect(page.locator('.theme-banner')).toBeVisible();
+ await expect(page.locator('.theme-sidebar-art')).toBeVisible();
+ const sidebarArt=page.locator('.theme-sidebar-art');
  await expect(sidebarArt).toHaveCSS('position','absolute');
  await expect(sidebarArt).toHaveCSS('pointer-events','none');
  const sideBox=await page.locator('.app-shell>.sidebar').boundingBox();
@@ -827,19 +828,19 @@ test('teacher applies global theme and it persists across teacher and learner ro
  expect(Math.abs(artBox!.width-sideBox!.width)).toBeLessThanOrEqual(2);
  expect(artBox!.y+artBox!.height).toBeGreaterThanOrEqual(signOutBox!.y+signOutBox!.height);
  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toHaveCSS('z-index','1');
- await expect(page.locator('.theme-live-christmas')).toBeVisible();
+ await expect(page.locator('.theme-live-preview[data-preview-theme="christmas"]')).toBeVisible();
  // Check actual computed contrast rather than only the data-theme attribute.
  await expect(page.getByRole('link',{name:'Overview',exact:true})).toHaveCSS('color','rgb(255, 241, 219)');
  await expect(page.getByRole('link',{name:'Theme settings',exact:true})).toHaveCSS('color','rgb(116, 31, 51)');
  await expect(page.locator('.topbar .breadcrumb')).toHaveCSS('color','rgb(255, 244, 221)');
  await expect(page.locator('.sidebar .nav-caption')).toHaveCSS('color','rgb(235, 202, 152)');
  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toHaveCSS('color','rgb(255, 241, 219)');
- await expect(page.locator('.theme-preview-christmas .theme-preview-sidebar')).toBeVisible();
- const hero=page.locator('.christmas-banner-art');
+ await expect(page.locator('.theme-preview[data-preview-theme="christmas"] .theme-preview-sidebar')).toBeVisible();
+ const hero=page.locator('.theme-banner-art');
  await expect(hero).toBeVisible();
  await expect(hero).toHaveCSS('object-fit','contain');
  await expect.poll(()=>hero.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
- const heroBox=await hero.boundingBox(),copyBox=await page.locator('.christmas-banner-copy').boundingBox();
+ const heroBox=await hero.boundingBox(),copyBox=await page.locator('.theme-banner-copy').boundingBox();
  expect(heroBox!.x).toBeGreaterThanOrEqual(copyBox!.x+copyBox!.width-1);
  await expect(page.locator('.theme-settings-layout')).toBeVisible();
  const artwork=await page.request.get('/themes/christmas/winter-night.svg');expect(artwork.ok()).toBe(true);
@@ -852,7 +853,9 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
  await page.getByRole('radio',{name:/Halloween/}).check();await page.getByRole('button',{name:'Apply theme',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
- await expect(page.locator('.christmas-banner')).toBeHidden();
+ await expect(page.locator('.theme-banner')).toBeHidden();
+ await expect(page.locator('.theme-sidebar-art')).toBeHidden();
+ await expect(page.locator('html')).toHaveAttribute('data-theme-layout','plain');
  const link=await exportLink(page,'Reading practice');await enterGuest(page,link);
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
  await page.setViewportSize({width:390,height:844});
@@ -878,10 +881,11 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await expect(page.getByRole('heading',{name:'Timed exercise',exact:true})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
  await expect(page.locator('.auth-story')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
- const art=page.locator('.christmas-auth-art');
+ const art=page.locator('.theme-auth-art');
  await expect(art).toBeVisible();
- await expect(art).toHaveCSS('object-fit','contain');
- await expect.poll(()=>art.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
+ await expect(art).toHaveCSS('background-size','contain');
+ await expect(art).toHaveCSS('background-image',/winter-night\.svg/);
+ const artResponse=await page.request.get('/themes/christmas/winter-night.svg');expect(artResponse.ok()).toBe(true);
  await expect(page.locator('.auth-story-content>p')).toHaveCSS('color','rgb(242, 230, 205)');
  await page.screenshot({path:'test-results/christmas-learner-entry.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
@@ -907,7 +911,7 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await page.setViewportSize({width:1440,height:1000});
  await page.getByRole('button',{name:'Submit exam',exact:true}).click();
  await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
- await expect(page.locator('.christmas-result-greeting')).toBeVisible();
+ await expect(page.locator('.theme-result-greeting')).toBeVisible();
  await expect(page.locator('.review-nav button.active')).toHaveCSS('color','rgb(116, 31, 51)');
  await page.screenshot({path:'test-results/christmas-learner-results.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
@@ -929,7 +933,8 @@ test('cached Christmas theme is applied during a delayed workspace load',async({
   const loader=page.locator('.theme-page-content .themed-loading-panel');
   await expect(loader).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
-  await expect(loader.locator('.themed-loading-tree')).toBeVisible();
+  await expect(loader.locator('.themed-loading-art')).toBeVisible();
+ await expect(loader.locator('.themed-loading-art')).toHaveCSS('background-image',/christmas\/loading\.svg/);
   await expect(loader.locator('.themed-spinner')).toHaveCSS('border-top-color','rgb(143, 36, 57)');
   await page.screenshot({path:'test-results/christmas-loading-workspace.png',fullPage:true});
  }finally{release();}

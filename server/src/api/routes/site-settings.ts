@@ -1,17 +1,17 @@
 import { Router } from '../native-router.js';
 import { requireAuth, requireTeacher } from '../middleware/auth.js';
 import { SiteSettingsModel } from '../../models/common.model.js';
+import { DEFAULT_THEME, validTheme } from '../../theme-registry.js';
 
 export const siteSettingsRouter = Router();
 const key = { code: 'GLOBAL_APPEARANCE', version: 1 };
-const allowed = ['basic','christmas','halloween'];
 siteSettingsRouter.get('/settings/theme', async (_request, response) => {
   const settings = await SiteSettingsModel.findOne(key).lean();
-  response.json({ theme: settings?.theme ?? 'basic' });
+  response.json({ theme: validTheme(settings?.theme) ? settings.theme : DEFAULT_THEME });
 });
 siteSettingsRouter.put('/settings/theme', requireAuth, requireTeacher, async (request, response) => {
   const body = request.body;
-  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1 || !allowed.includes(body.theme)) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1 || !validTheme(body.theme)) {
     response.status(400).json({ error: 'Choose a supported theme' }); return;
   }
   const update = { $set: { theme: body.theme }, $setOnInsert: { name: 'Global appearance' } };

@@ -1,15 +1,16 @@
 'use client';
 import {createContext,useContext,useEffect,useRef,useState,useCallback} from 'react';
 import {request,teacherRequest} from '../lib/client-api.mjs';
-import {validTheme} from '../lib/site-themes.mjs';
+import {DEFAULT_THEME,validTheme,resolveTheme} from '../lib/site-themes.mjs';
 const ThemeContext=createContext(null);
 export const useSiteTheme=()=>useContext(ThemeContext);
 export default function SiteThemeProvider({children}){
- const [theme,setTheme]=useState('basic'),[loaded,setLoaded]=useState(false),[error,setError]=useState('');
+ const [theme,setTheme]=useState(DEFAULT_THEME),[loaded,setLoaded]=useState(false),[error,setError]=useState('');
  const seq=useRef(0),saving=useRef(false);
  const apply=useCallback(id=>{
   if(!validTheme(id))return;
   document.documentElement.dataset.siteTheme=id;
+  document.documentElement.dataset.themeLayout=resolveTheme(id).layout;
   delete document.documentElement.dataset.themePending;
   try{localStorage.setItem('ielts-site-theme',id);}catch{}
   setTheme(id);
