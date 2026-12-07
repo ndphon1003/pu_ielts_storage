@@ -2,6 +2,9 @@ import { Router } from '../native-router.js';
 import { isValidObjectId } from 'mongoose';
 import { AttemptModel, parseAttemptUpdate, parseGrading, serializeAttempt } from '../../services/attempt.service.js';
 import { requireAuth, requireTeacher } from '../middleware/auth.js';
+import { ExamModel } from '../../models/exam.model.js';
+import { serializeExams } from '../../services/exam.service.js';
+import { gradeAutomatically } from '../../services/auto-grading.js';
 import { verifyNewAudioReferences } from '../media-access.js';
 import type { Request, Response } from '../native-router.js';
 
@@ -33,6 +36,16 @@ for (const action of ['progress', 'submit'] as const) {
       attempt.set({ answers: input.answers, elapsedSeconds: input.elapsedSeconds,
         ...(action === 'submit' ? { status: 'SUBMITTED', submittedAt: new Date() } : {}),
       });
+      if (action === 'submit') {
+        const exam = await ExamModel.findById(attempt.examId).select('+answerKey').orFail();
+        const key = exam.get('answerKey');
+        if (key && Object.keys(key).length) {
+          const {skills, points, feedback} = gradeAutomatically((await serializeExams([exam]))[0], key, input.answers);
+          // Mongoose Map cannot cast a null-prototype dictionary; use an actual Map.
+          attempt.set('autoResult', {skills, points: Object.fromEntries(Object.entries(points))});
+          attempt.set('grading.questionFeedback', new Map(Object.entries(feedback)));
+        }
+      }
       await attempt.save();
       response.json({ attempt: serializeAttempt(attempt, 'GUEST') });
     } catch (error) { sendInputError(response, error); }

@@ -68,6 +68,7 @@ export interface Exam {
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   createdAt: string;
   cover: string;
+  answerKey?: Record<string, string[]>;
   listening: {
     mediaMode: 'SHARED' | 'PER_PART';
     /** Audio or video URLs retained under this name for compatibility with existing exams. */
@@ -104,6 +105,10 @@ export interface Attempt {
   revokedAt: string | null;
   answers: Answers;
   grading: Grading;
+  autoResult?: {
+    skills: Partial<Record<'reading' | 'listening', { correct: number; total: number }>>;
+    points: Record<string, { score: number; total: number; skill: string; correctAnswers?: string[] }>;
+  };
   startedAt: string | null;
   lastSavedAt: string;
   submittedAt: string | null;

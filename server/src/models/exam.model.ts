@@ -78,6 +78,7 @@ export const examSchema = new Schema({
   description: { type: String, default: '' },
   cover: { type: String, enum: ['mountains', 'forest', 'writing', 'speaking', 'listening'], default: 'mountains' },
   formatId: formatRef(),
+  answerKey: { type: Schema.Types.Mixed, select: false, default: undefined },
   status: { type: String, enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'], default: 'DRAFT', required: true },
   listening: {
     type: new Schema({

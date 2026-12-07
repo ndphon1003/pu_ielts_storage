@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import type { Attempt, Exam } from '../../lib/practice-types';
 import { emptyAnswers, emptyGrading } from '../../lib/exam-model.mjs';
 import { emptyExam, enableSkill } from '../../lib/exam-editor-model.mjs';
+import { gradeAutomatically, validateAnswerKey } from '../../server/src/services/auto-grading';
 
 function fixtureExam(skill: 'reading' | 'writing' | 'speaking' | 'listening', n: number) {
   const exam = emptyExam();
@@ -54,10 +55,11 @@ test.beforeEach(async ({ page }) => {
     const link = [...links.values()].find((link) => link.accessToken === bearer);
     const guest = link && attempts.find((a) => a._id === link.id && !a.revokedAt);
     const fail = (status: number, error: string) => route.fulfill({ status, json: { error } });
-    const visible = (attempt: Attempt) => ({
-      ...attempt,
-      grading: isTeacher || attempt.grading.releasedAt ? attempt.grading : emptyGrading(),
-    });
+    const visible = (attempt: Attempt) => {
+      const result = { ...attempt, grading: isTeacher || attempt.grading.releasedAt ? attempt.grading : emptyGrading() };
+      if (!['SUBMITTED','GRADED'].includes(result.status)) delete result.autoResult;
+      return result;
+    };
     if (path === '/auth/login') {
       const body = request.postDataJSON();
       return body.login === 'owner' && body.password === 'preview-password'
@@ -153,7 +155,11 @@ test.beforeEach(async ({ page }) => {
     if (examMatch) {
       const exam = exams.find((e) => e._id === examMatch[1]);
       if (!exam || (!isTeacher && guest?.examId !== exam._id)) return fail(404, 'Exam not found');
-      if (method === 'GET') return route.fulfill({ json: { exam } });
+      if (method === 'GET') {
+        const visibleExam = { ...exam };
+        if (!isTeacher) delete visibleExam.answerKey;
+        return route.fulfill({ json: { exam: visibleExam } });
+      }
       if (!isTeacher) return fail(403, 'Teacher access required');
       if (method === 'DELETE') {
         if (attempts.some((a) => a.examId === exam._id))
@@ -199,6 +205,13 @@ test.beforeEach(async ({ page }) => {
         if (action === 'submit') {
           attempt.status = 'SUBMITTED';
           attempt.submittedAt = new Date().toISOString();
+          const exam = exams.find(e => e._id === attempt.examId);
+          if (exam?.answerKey && Object.keys(exam.answerKey).length) {
+            const key = validateAnswerKey(exam, exam.answerKey, true);
+            const { skills, points, feedback } = gradeAutomatically(exam, key, body.answers);
+            attempt.autoResult = { skills, points };
+            attempt.grading.questionFeedback = feedback;
+          }
         }
       }
       return route.fulfill({ json: { attempt: visible(attempt) } });
@@ -462,6 +475,11 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(completion).toHaveValue(/\[6\].*\[7\]/s);
   await expect(inline.getByText('2 answer slots created.',{exact:false})).toBeVisible();
   await page.getByRole('button', { name: 'Preview exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to answer key' }).click();
+  await expect(page.getByRole('heading', {name:'Answer key',exact:true})).toBeVisible();
+  await page.getByRole('combobox',{name:'Answer 1',exact:true}).selectOption({label:'TRUE'});
+  await page.getByRole('combobox',{name:'Answer 2',exact:true}).selectOption({label:'A · Opening the library'});
+  for(const [number,answer] of [[3,'nine'],[4,'eight'],[5,'library'],[6,'nine'],[7,'books']] as const) await page.getByRole('textbox',{name:'Answer '+number,exact:true}).fill(answer);
   await page.getByRole('button', { name: 'Continue to publish' }).click();
   await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
   await expect(page).toHaveURL(/\/teacher\/exams$/);
@@ -562,6 +580,21 @@ test('teacher authors native Reading formats and guest answers survive reload on
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
+  await page.getByRole('combobox',{name:'Answer 2',exact:true}).selectOption({label:'B · A new building'});
+  await page.getByRole('textbox',{name:'Answer 7',exact:true}).fill('magazines');
+  await page.getByRole('button',{name:'Submit exam',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Automatic score'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Automatic results summary'}).getByText('5 / 7',{exact:true})).toBeVisible();
+  const correct=page.getByLabel('Automatic result for question 1',{exact:true});
+  await expect(correct.locator('.auto-answer-row.correct')).toContainText('✓');
+  const wrong=page.getByLabel('Automatic result for question 2',{exact:true});
+  await expect(wrong.locator('.auto-answer-row.incorrect')).toContainText('✗');
+  await expect(wrong.locator('.auto-answer-row.incorrect')).toContainText('B · A new building');
+  await expect(wrong.locator('.expected')).toContainText('A · Opening the library');
+  await expect(page.getByLabel('Automatic result for question 7',{exact:true}).locator('.expected')).toContainText('books');
+  await page.reload();
+  await expect(page.getByLabel('Automatic result for question 7',{exact:true}).locator('.auto-answer-row.incorrect')).toContainText('magazines');
 });
 test('Speaking Part 2 guest session prepares for 60 seconds and stops recording at 120', async ({
   page,

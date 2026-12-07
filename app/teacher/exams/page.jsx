@@ -28,6 +28,7 @@ export default function Exams() {
     }); } finally { setBusy(false); }
   };
   const toggle = exam => {
+    if(exam.status==='DRAFT'&&(exam.reading||exam.listening)){window.location.assign('/teacher/exams/'+exam._id+'/edit');return;}
     const unpublish = exam.status === 'PUBLISHED';
     confirm({ title:unpublish?'Unpublish this exam?':'Publish this exam?', message:unpublish?'Unused invitation links will stop working. Started sessions and answers are preserved.':'You can export a private learner link after publishing.', label:unpublish?'Unpublish':'Publish exam', action:()=>perform(async()=>{await teacherRequest('/exams/'+exam._id,{method:'PUT',body:{...exam,status:unpublish?'ARCHIVED':'PUBLISHED'}}); await refresh();},unpublish?'Exam unpublished.':'Exam published. You can now export a link.') });
   };
