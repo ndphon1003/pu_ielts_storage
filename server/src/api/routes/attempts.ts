@@ -33,6 +33,7 @@ async function finalizeExpired(attempt: AttemptDocument) {
     if (error instanceof Error && error.name === 'VersionError') {
       const current = await AttemptModel.findById(attempt._id).orFail();
       if (!expired(current)) return current;
+      return await finish(current, true, new Date());
     }
     throw error;
   }

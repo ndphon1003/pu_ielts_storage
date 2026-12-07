@@ -14,7 +14,7 @@ export default function Workspace({id,preview=false}){
  const [exam,setExam]=useState(null),[answers,setAnswers]=useState(emptyAnswers),[elapsed,setElapsed]=useState(0),[active,setActive]=useState(0),[saving,setSaving]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null),[nav,setNav]=useState(false);
  const [remaining,setRemaining]=useState(null),[tabSwitchCount,setTabSwitchCount]=useState(0),[tabWarning,setTabWarning]=useState(false),[timeExpired,setTimeExpired]=useState(false);
  const [readingWidth,setReadingWidth]=useState(50),readingContainer=useRef(null),highlightContainer=useRef(null);
- const state=useRef({answers:emptyAnswers(),elapsed:0,version:0,saved:0,submitted:false,submitting:false,token:null,ready:false,deadline:null,offset:0,tabSwitchCount:0,expired:false,expiryRequest:false,leaving:false}),queue=useRef(Promise.resolve(true)),debounce=useRef(null),pending=useRef(false),alive=useRef(true);
+ const state=useRef({answers:emptyAnswers(),elapsed:0,version:0,saved:0,submitted:false,submitting:false,token:null,ready:false,deadline:null,serverAt:0,clockAt:0,tabSwitchCount:0,hidden:false,expired:false,expiryRequest:false,leaving:false}),queue=useRef(Promise.resolve(true)),debounce=useRef(null),pending=useRef(false),alive=useRef(true);
  const lock=useMemo(()=>({acquire(){if(pending.current)return false;pending.current=true;return true;},release(){pending.current=false;}}),[]);
  useEffect(()=>{
   alive.current=true;const controller=new AbortController();let timer;
@@ -23,7 +23,7 @@ export default function Workspace({id,preview=false}){
    if(!token){window.location.replace(preview?'/login?returnUrl='+encodeURIComponent(window.location.pathname):'/session-unavailable');return;}
    state.current.token=token;
    let examId=id;
-   if(!preview){const {attempt,serverNow}=await request('/attempts/'+encodeURIComponent(id),{token,signal:controller.signal});if(!alive.current)return;if(attempt.status!=='IN_PROGRESS'){window.location.replace('/session/'+encodeURIComponent(id)+'/results');return;}examId=attempt.examId;state.current.answers=structuredClone(attempt.answers??emptyAnswers());state.current.elapsed=attempt.elapsedSeconds??0;setAnswers(state.current.answers);setElapsed(state.current.elapsed);state.current.deadline=attempt.deadlineAt?Date.parse(attempt.deadlineAt):null;state.current.offset=serverNow?Date.parse(serverNow)-Date.now():0;try{state.current.tabSwitchCount=Math.max(attempt.tabSwitchCount??0,Math.min(100000,Number(localStorage.getItem('ielts-tab-count:'+id))||0));}catch{state.current.tabSwitchCount=attempt.tabSwitchCount??0;}setTabSwitchCount(state.current.tabSwitchCount);}
+   if(!preview){const {attempt,serverNow}=await request('/attempts/'+encodeURIComponent(id),{token,signal:controller.signal});if(!alive.current)return;if(attempt.status!=='IN_PROGRESS'){window.location.replace('/session/'+encodeURIComponent(id)+'/results');return;}examId=attempt.examId;state.current.answers=structuredClone(attempt.answers??emptyAnswers());state.current.elapsed=attempt.elapsedSeconds??0;setAnswers(state.current.answers);setElapsed(state.current.elapsed);state.current.deadline=attempt.deadlineAt?Date.parse(attempt.deadlineAt):null;state.current.serverAt=serverNow?Date.parse(serverNow):Date.now();state.current.clockAt=performance.now();try{state.current.tabSwitchCount=Math.max(attempt.tabSwitchCount??0,Math.min(100000,Number(localStorage.getItem('ielts-tab-count:'+id))||0));}catch{state.current.tabSwitchCount=attempt.tabSwitchCount??0;}setTabSwitchCount(state.current.tabSwitchCount);}
    const result=await request('/exams/'+encodeURIComponent(examId),{token,signal:controller.signal});if(!alive.current)return;setExam(result.exam);state.current.ready=true;
    if(!preview){
     let last=Date.now();
@@ -31,7 +31,7 @@ export default function Workspace({id,preview=false}){
      const s=state.current;if(s.submitted||s.leaving)return;
      const now=Date.now();
      if(s.deadline!==null){
-      const left=Math.max(0,Math.ceil((s.deadline-now-s.offset)/1000));setRemaining(left);
+      const left=Math.max(0,Math.ceil((s.deadline-s.serverAt-(performance.now()-s.clockAt))/1000));setRemaining(left);
       if(left===0&&!s.expiryRequest){s.expired=true;setTimeExpired(true);setConfirm(null);void expireSession();}
       else if(left>0&&left<=3&&s.version!==s.saved&&!s.submitting)void save(false);
      }else if(now-last>=1000){s.elapsed+=Math.floor((now-last)/1000);last=now;setElapsed(s.elapsed);}
@@ -39,9 +39,9 @@ export default function Workspace({id,preview=false}){
     tick();timer=setInterval(tick,500);
    }else if(result.exam.durationMinutes)setRemaining(result.exam.durationMinutes*60);
   }catch(cause){if(alive.current&&!controller.signal.aborted){if(cause.status===401||cause.status===404)window.location.replace(preview?'/login?returnUrl='+encodeURIComponent(window.location.pathname):'/session-unavailable');else setError(cause.message);}}})();
-  const visibility=()=>{const s=state.current;if(preview||!s.ready||s.submitted||s.submitting||s.expired||s.leaving)return;if(document.visibilityState==='hidden'){s.tabSwitchCount=Math.min(100000,s.tabSwitchCount+1);setTabSwitchCount(s.tabSwitchCount);setTabWarning(true);try{localStorage.setItem('ielts-tab-count:'+id,String(s.tabSwitchCount));}catch{}s.version++;setDirty(true);void save(false);}};
+  const visibility=()=>{const s=state.current;if(preview||!s.ready||s.submitted||s.submitting||s.expired||s.leaving)return;if(document.visibilityState==='hidden'&&!s.hidden){s.hidden=true;s.tabSwitchCount=Math.min(100000,s.tabSwitchCount+1);setTabSwitchCount(s.tabSwitchCount);setTabWarning(true);try{localStorage.setItem('ielts-tab-count:'+id,String(s.tabSwitchCount));}catch{}s.version++;setDirty(true);void save(false);}else if(document.visibilityState==='visible'){s.hidden=false;if(s.version!==s.saved)void save(false);}};
   document.addEventListener('visibilitychange',visibility);
-  const unload=e=>{if(state.current.version!==state.current.saved||pending.current){e.preventDefault();e.returnValue='';}};
+  const unload=e=>{if(!state.current.submitted&&!state.current.expired&&(state.current.version!==state.current.saved||pending.current)){e.preventDefault();e.returnValue='';}};
   window.addEventListener('beforeunload',unload);return()=>{alive.current=false;controller.abort();clearInterval(timer);clearTimeout(debounce.current);window.removeEventListener('beforeunload',unload);document.removeEventListener('visibilitychange',visibility);};
  },[id,preview]);
  const sections=useMemo(()=>exam?examSections(exam):[],[exam]),section=sections[active];
@@ -52,7 +52,7 @@ export default function Workspace({id,preview=false}){
  async function expireSession(){const s=state.current;if(s.expiryRequest||s.submitted||s.submitting)return;s.expiryRequest=true;clearTimeout(debounce.current);setSaving(true);try{await queue.current;const {attempt}=await request('/attempts/'+encodeURIComponent(id),{token:s.token});if(attempt.status!=='IN_PROGRESS')openResults();else s.expiryRequest=false;}catch(cause){setError('Time is up. Reconnecting to submit your saved answers…');s.expiryRequest=false;}finally{setSaving(false);}}
  function save(show=false){
   clearTimeout(debounce.current);if(preview||!state.current.ready||state.current.submitted||state.current.expired)return Promise.resolve(true);
-  const job=async()=>{if(state.current.submitted||state.current.submitting)return true;const {answers,elapsed,version,token,tabSwitchCount}=state.current;setSaving(true);
+  const job=async()=>{if(state.current.submitted||state.current.submitting||state.current.expired)return true;const {answers,elapsed,version,token,tabSwitchCount}=state.current;setSaving(true);
    try{const {attempt}=await request('/attempts/'+encodeURIComponent(id)+'/progress',{method:'PUT',token,body:{answers,elapsedSeconds:elapsed,tabSwitchCount}});if(attempt.status!=='IN_PROGRESS'){openResults();return false;}state.current.saved=version;setDirty(state.current.version!==version);if(show)setNotice('Progress saved. You can pick up right here next time.');return true;}
    catch(cause){setError(cause.message);return false;}finally{setSaving(false);}
   };
@@ -63,7 +63,7 @@ export default function Workspace({id,preview=false}){
  }
  const ready=()=>{if(pending.current){setError('Stop your recording and wait for it to save before leaving this section.');return false;}return true;};
  async function go(index){if(index<0||index>=sections.length||!ready())return;if(await save()){setActive(index);setNav(false);window.scrollTo({top:0,behavior:'smooth'});}}
- async function leave(e){e.preventDefault();if(!ready())return;if(await save()){state.current.leaving=true;window.location.assign(preview?'/teacher/exams':'/');}}
+ async function leave(e){e.preventDefault();if(!ready()||state.current.expired)return;if(await save()){state.current.leaving=true;window.location.assign(preview?'/teacher/exams':'/');}}
  async function submit(){if(!ready()||state.current.submitting||state.current.expired)return;state.current.submitting=true;setConfirm(null);clearTimeout(debounce.current);setSaving(true);await queue.current;setSaving(true);try{const s=state.current;await request('/attempts/'+encodeURIComponent(id)+'/submit',{method:'POST',token:s.token,body:{answers:s.answers,elapsedSeconds:s.elapsed,tabSwitchCount:s.tabSwitchCount}});openResults();}catch(cause){setError(cause.message);}finally{state.current.submitting=false;setSaving(false);}}
  if(!exam)return <main className="public-home"><section className="card"><p role={error?'alert':'status'}>{error||'Opening your practice…'}</p></section></main>;
  const clockSeconds=remaining??elapsed;

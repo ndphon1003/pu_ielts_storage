@@ -42,6 +42,7 @@ test.beforeEach(async ({ page }) => {
     fixtureExam('listening', 4),
   ];
   exams.push({ ...fixtureExam('writing', 5), title: 'Draft practice', status: 'DRAFT' });
+  exams.push({ ...fixtureExam('reading', 6), title: 'Timed exercise', durationMinutes:1 });
   let attempts: Attempt[] = [];
   const links = new Map<string, { id: string; key?: string; accessToken?: string }>();
   let sequence = 10;
@@ -91,6 +92,7 @@ test.beforeEach(async ({ page }) => {
             exam: {
               title: exam.title,
               description: exam.description,
+              durationMinutes: exam.durationMinutes??null,
               skills: ['reading', 'listening', 'writing', 'speaking'].filter(
                 (skill) => exam[skill as keyof Exam],
               ),
@@ -107,6 +109,8 @@ test.beforeEach(async ({ page }) => {
         state.accessToken = 'guest.' + attempt._id;
         attempt.status = 'IN_PROGRESS';
         attempt.startedAt = new Date().toISOString();
+        attempt.deadlineAt = exam.durationMinutes?new Date(Date.parse(attempt.startedAt)+exam.durationMinutes*60000).toISOString():null;
+        attempt.tabSwitchCount=0;
         attempt.learner = { ...body.learner, email: body.learner.email.trim().toLowerCase() };
       }
       return route.fulfill({
@@ -182,7 +186,7 @@ test.beforeEach(async ({ page }) => {
       );
       if (!attempt) return fail(404, 'Session not found');
       const action = attemptMatch[2];
-      if (!action) return route.fulfill({ json: { attempt: visible(attempt) } });
+      if (!action) return route.fulfill({ json: { attempt: visible(attempt), serverNow:new Date().toISOString() } });
       if (action === 'revoke' || action === 'grading') {
         if (!isTeacher) return fail(403, 'Teacher access required');
         if (action === 'revoke') attempt.revokedAt = new Date().toISOString();
@@ -202,6 +206,7 @@ test.beforeEach(async ({ page }) => {
         const body = request.postDataJSON();
         attempt.answers = body.answers;
         attempt.elapsedSeconds = body.elapsedSeconds;
+        attempt.tabSwitchCount=Math.max(attempt.tabSwitchCount??0,body.tabSwitchCount??0);
         if (action === 'submit') {
           attempt.status = 'SUBMITTED';
           attempt.submittedAt = new Date().toISOString();
@@ -727,4 +732,29 @@ test('learner highlights support H R C D, survive reload and never intercept typ
  await expect.poll(highlighted).toEqual([]);
  await page.goto('/session/'+first);
  await expect.poll(highlighted).toEqual(['The']);
+});
+
+test('timed learner sees countdown and tab warning with persistent count', async ({page})=>{
+ const id=await startGuest(page,'Timed exercise');
+ const timer=page.getByLabel('Time remaining',{exact:true});
+ await expect(timer).toBeVisible();
+ await expect(timer).toHaveText(/00:0[01]:\d{2}/);
+ const saveResponse=page.waitForResponse(r=>r.url().includes('/attempts/'+id+'/progress')&&r.request().method()==='PUT'&&r.ok());
+ await page.evaluate(()=>{
+  Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+  document.dispatchEvent(new Event('visibilitychange'));
+  Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});
+  document.dispatchEvent(new Event('visibilitychange'));
+ });
+ await saveResponse;
+ await expect(page.getByRole('alert').filter({hasText:'Tab switch recorded'})).toBeVisible();
+ await expect(page.locator('.exam-tab-count')).toContainText('Tab switches: 1');
+ await page.getByRole('button',{name:'Dismiss tab warning'}).click();
+ await expect(page.getByRole('alert').filter({hasText:'Tab switch recorded'})).toHaveCount(0);
+ await page.reload();
+ await expect(page.locator('.exam-tab-count')).toContainText('Tab switches: 1');
+ await expect(timer).toBeVisible();
+ await page.getByRole('button',{name:'Submit exam',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
+ await expect(page.locator('.session-integrity')).toContainText('Tab switches: 1');
 });
