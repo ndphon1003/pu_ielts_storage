@@ -1,23 +1,27 @@
-/* Site-wide seasonal palettes. Basic leaves the existing UI untouched. */
+/* Site-wide seasonal palettes. Basic leaves the existing UI untouched.
+ * Use :where() for heterogeneous groups; do not let a complex selector
+ * raise the specificity of unrelated text/background rules. Semantic states
+ * and explicit seasonal chrome can override these defaults. */
 html[data-site-theme="christmas"] {--primary:#166044;--primary-hover:#104b35;--ink:#223c30;--muted:#536b5d;--line:#dce7dc;--background:#f7f6ef;--surface-soft:#e7f1e8;--sky:#e7f1e8;--focus:#78b79b;--theme-accent:#ac3040;--theme-tint:#e7f1e8;--theme-pattern:#ac304012;--theme-link:#145b41;--theme-strip:linear-gradient(90deg,#166044 0 45%,#ac3040 45% 78%,#d3ad57 78%);}
 html[data-site-theme="halloween"] {--primary:#a64a13;--primary-hover:#83370f;--ink:#3c2a36;--muted:#72594d;--line:#eadccf;--background:#faf5ed;--surface-soft:#fcebd9;--sky:#fcebd9;--focus:#e4a16f;--theme-accent:#704193;--theme-tint:#fcebd9;--theme-pattern:#70419312;--theme-link:#8b3e13;--theme-strip:linear-gradient(90deg,#a64a13 0 48%,#704193 48% 80%,#e5ad63 80%);}
 html[data-site-theme]:not([data-site-theme="basic"]) body,
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.app-shell,.app-main,.public-home,.focus-layout,.auth-form-side,.review-page) {background-color:var(--background);color:var(--ink)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.auth-story,.sidebar-note,.exam-entry-rules,.group-instructions,.prompt-box,.answer-key-section-header,.answer-key-note,.exam-timing-settings,.editor-undo-section) {background:var(--theme-tint);border-color:var(--line);color:var(--ink)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.app-shell,.app-main,.public-home,.focus-layout,.auth-form-side,.review-page) {background-color:var(--background);color:var(--ink)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.auth-story,.sidebar-note,.exam-entry-rules,.group-instructions,.prompt-box,.answer-key-section-header,.answer-key-note,.exam-timing-settings,.editor-undo-section) {background:var(--theme-tint);border-color:var(--line);color:var(--ink)}
 html[data-site-theme]:not([data-site-theme="basic"]) .auth-story {background-image:radial-gradient(var(--theme-pattern) 2px,transparent 2px);background-size:24px 24px}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.sidebar,.topbar,.focus-header,.focus-sidebar,.card) {border-color:var(--line)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.brand-mark,.focus-brand,.login-emblem,.mini-bar>span,.answer-key-progress-track>span,.wizard-steps button.active>span) {background-color:var(--primary)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.sidebar,.topbar,.focus-header,.focus-sidebar,.card) {border-color:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.brand-mark,.login-emblem,.mini-bar>span,.answer-key-progress-track>span,.wizard-steps button.active>span) {background-color:var(--primary)}
 html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-progress.is-complete .answer-key-progress-track>span{background:#218459}
 html[data-site-theme]:not([data-site-theme="basic"]) .btn:not(.btn-secondary):not(.btn-danger) {background:var(--primary);color:white;box-shadow:0 3px 7px #00000012}
 html[data-site-theme]:not([data-site-theme="basic"]) .btn:not(.btn-secondary):not(.btn-danger):hover:not(:disabled) {background:var(--primary-hover)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.sidebar nav a.active,.sidebar nav a:hover,.question-navigation button.active,.question-navigation button:hover,.editor-sections button.active,.exam-status-filter button[aria-pressed="true"],.choice.selected,.reading-workspace .choice.selected,.answer-key-icon,.answer-key-section-icon,.answer-key-number,.editor-restore-section,.theme-option.selected) {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.sidebar nav a.active:before,.question-pagination a.answered) {background:var(--primary)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.back-link,.text-link,.text-button:not(.danger-text),.wizard-steps button.active,.brand b,.title-dot,.auth-story-content h1 span,.public-intro h1 span,.workspace-skill,.theme-current) {color:var(--theme-link)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.eyebrow,.nav-caption,.sidebar nav a:not(.active),.sidebar-signout,.breadcrumb,.editor-field,.field-label,.answer-key-skill,.answer-key-group-label) {color:var(--muted)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.topbar,.focus-header) {box-shadow:inset 0 3px var(--theme-accent)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.public-intro,.auth-story) {border-top:4px solid var(--theme-accent)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.sidebar nav a.active,.sidebar nav a:hover,.question-navigation button.active,.question-navigation button:hover,.editor-sections button.active,.exam-status-filter button[aria-pressed="true"],.choice.selected,.reading-workspace .choice.selected,.answer-key-icon,.answer-key-section-icon,.answer-key-number,.editor-restore-section,.theme-option.selected) {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .sidebar nav a.active::before {background:var(--primary)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>a.answered {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.back-link,.text-link,.text-button:not(.danger-text),.wizard-steps button.active,.brand b,.title-dot,.auth-story-content h1 span,.public-intro h1 span,.workspace-skill,.theme-current) {color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.eyebrow,.nav-caption,.sidebar nav a:not(.active),.sidebar-signout,.breadcrumb,.editor-field,.field-label,.answer-key-skill,.answer-key-group-label) {color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.topbar,.focus-header) {box-shadow:inset 0 3px var(--theme-accent)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.public-intro,.auth-story) {border-top:4px solid var(--theme-accent)}
 html[data-site-theme]:not([data-site-theme="basic"]) .theme-settings-panel {border-top:4px solid var(--theme-accent)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(input,textarea,select):focus {border-color:var(--primary);box-shadow:0 0 0 3px var(--theme-tint)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(input,textarea,select):focus {border-color:var(--primary);box-shadow:0 0 0 3px var(--theme-tint)}
 html[data-site-theme]:not([data-site-theme="basic"]) input[type=checkbox],html[data-site-theme]:not([data-site-theme="basic"]) input[type=radio] {accent-color:var(--primary)}
 /* Theme selection with miniature previews independent of the current site palette. */
 .theme-settings-panel{padding:clamp(18px,3vw,32px)}
@@ -271,4 +275,123 @@ html[data-site-theme="christmas"] body .review-page .result-band>span{color:#665
  html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-footer{display:none}
  html[data-site-theme="christmas"] body .auth-layout .auth-form-side{min-height:0;padding:20px}
  html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card{margin:20px auto 0}
+}
+
+/* Shared semantic tokens and scoped UI accents; keep success, error, warning,
+   highlight/remove and skill-identification colours independent of the theme. */
+html[data-site-theme]:not([data-site-theme="basic"]) .btn.btn-secondary{
+ background:#fff;color:var(--theme-link);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .btn.btn-secondary:hover:not(:disabled){
+ background:var(--theme-tint);border-color:var(--focus)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .focus-brand{background:transparent;color:var(--primary)}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-workspace .choice.selected{
+ background:var(--theme-tint);color:var(--ink);border-color:var(--focus)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .review-nav button.active{
+ background:var(--theme-tint);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .workspace-main .highlight-toolbar{
+ background:var(--theme-tint);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .highlight-toolbar button[aria-pressed=true][aria-keyshortcuts="D"]{
+ background:var(--theme-tint);border-color:var(--focus);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider-track{background:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider-grip{
+ background:var(--theme-tint);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider-grip i{background:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:hover .reading-divider-track,
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:focus-visible .reading-divider-track{
+ background:var(--primary)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:hover .reading-divider-grip,
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:focus-visible .reading-divider-grip{
+ background:var(--theme-tint);border-color:var(--focus)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:focus-visible{outline-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>a:not(.answered){
+ color:var(--muted);border-color:var(--line);background:#fff
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-add-group>.btn{
+ background:var(--theme-tint);border-color:var(--focus);color:var(--theme-link);box-shadow:none
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-add-group>.btn:hover:not(:disabled){
+ background:var(--surface-soft);color:var(--theme-link);border-color:var(--primary)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .question-group-preview>summary,
+html[data-site-theme]:not([data-site-theme="basic"]) .table-band,
+html[data-site-theme]:not([data-site-theme="basic"]) .session-stats .card strong{
+ color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .exam-status-filter,
+html[data-site-theme]:not([data-site-theme="basic"]) .audio-player,
+html[data-site-theme]:not([data-site-theme="basic"]) .audio-placeholder,
+html[data-site-theme]:not([data-site-theme="basic"]) .recorder{
+ background:var(--theme-tint);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .audio-player-icon,
+html[data-site-theme]:not([data-site-theme="basic"]) .empty-icon,
+html[data-site-theme]:not([data-site-theme="basic"]) .dialog-icon{
+ background:var(--surface-soft);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .app-main .table-actions .icon-button,
+html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>span{
+ color:var(--muted)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .app-main .table-actions .icon-button:hover{
+ background:var(--theme-tint);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .exam-status-filter button[aria-pressed=true]{
+ background:#fff;color:var(--theme-link);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .exam-status-filter button:hover:not([aria-pressed=true]){
+ background:var(--surface-soft);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel .answer-key-progress-track{background:var(--surface-soft)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel .answer-key-group-label{
+ background:var(--theme-tint);color:var(--muted)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel .answer-key-question:hover{background:var(--background)}
+html[data-site-theme="christmas"] body .focus-layout .focus-brand{background:transparent;color:#8f2439}
+html[data-site-theme="christmas"] body .focus-layout .question-pagination>a.answered{
+ background:#e7f1e8;color:#145b41;border-color:#a9cbb4
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a.active{
+ background:#fff0d5;color:#741f33;border-color:#ebc27c
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar .nav-caption{color:#ebca98}
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout{color:#fff1db}
+html[data-site-theme="christmas"] body .app-shell .topbar .breadcrumb{color:#fff4dd}
+html[data-site-theme="christmas"] .christmas-banner{
+ background:linear-gradient(100deg,#0e3347,#123d51)
+}
+html[data-site-theme="christmas"] .christmas-banner-art{
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 13%);
+ mask-image:linear-gradient(90deg,transparent,#000 13%)
+}
+html[data-site-theme="christmas"] .christmas-banner-copy{padding-right:8px}
+html[data-site-theme="christmas"] .public-home .public-intro{border-color:#e6d7c2;border-top:4px solid #cda55b}
+html[data-site-theme="christmas"] .public-home .public-intro .eyebrow{color:#80532c}
+html[data-site-theme="christmas"] .review-page .passage-text{color:#40564e}
+.theme-settings-layout .theme-grid{align-items:stretch}
+.theme-settings-layout .theme-option{display:flex;flex-direction:column}
+.theme-settings-layout .theme-option-copy{flex:1;display:flex;flex-direction:column;min-height:0}
+.theme-settings-layout .theme-option-copy p{flex:1}
+.theme-settings-layout .theme-option-copy .theme-swatches{margin-top:auto}
+.theme-settings-layout .theme-preview-christmas{padding:9px;background:#f8f1e6}
+.theme-preview-christmas>.theme-preview-nav,.theme-preview-christmas>.theme-preview-body{visibility:visible}
+.theme-preview-christmas .theme-preview-nav{background:#103e36 url('/themes/christmas/header.svg') right center/auto 100% no-repeat;border-color:#cda55b}
+.theme-preview-christmas .theme-preview-sidebar{background:#782236}
+.theme-preview-christmas .theme-preview-sidebar i{background:#b77173}
+.theme-preview-christmas .theme-preview-sidebar i:first-child{background:#fff0d5}
+.theme-preview-christmas .theme-preview-main{background:#f8f1e6;min-width:0}
+.theme-preview-christmas .theme-scene-thumbnail{height:32px;width:100%;object-fit:contain;border-radius:3px}
+@media(max-width:760px){
+ html[data-site-theme="christmas"] .christmas-banner-art{-webkit-mask-image:none;mask-image:none}
+ html[data-site-theme="christmas"] .christmas-banner-copy{padding-right:18px}
+ html[data-site-theme="christmas"] body .focus-layout .focus-header>div:last-child{flex-shrink:0;gap:6px}
+ html[data-site-theme="christmas"] body .focus-layout .focus-header>div:first-child{flex:1;overflow:hidden;gap:6px}
 }
