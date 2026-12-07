@@ -41,8 +41,28 @@ test('new theme inherits omitted tokens without modifying shared UI',()=>{
  assert.equal(themeVariables('halloween')['--theme-loading-display'],'block');
 });
 test('shared components and stylesheet do not branch on seasonal ids',()=>{
- for(const path of ['components/theme-decoration.jsx','components/themed-loading.jsx','components/auth-layout.jsx','app/page.jsx','app/teacher/settings/page.jsx','app/teacher/teacher-provider.jsx','components/review.jsx','app/layout.jsx','app/site-themes.css']){
+ for(const path of ['components/theme-decoration.jsx','components/theme-particles.jsx','components/themed-loading.jsx','components/auth-layout.jsx','app/page.jsx','app/teacher/settings/page.jsx','app/teacher/teacher-provider.jsx','components/review.jsx','app/layout.jsx','app/site-themes.css']){
   const source=readFileSync(path,'utf8');
   assert.doesNotMatch(source,/\b(?:christmas|halloween)\b/i,path);
  }
+});
+
+test('optional falling particles inherit safely and use bounded local assets',()=>{
+ for(const t of THEME_DEFINITIONS){
+  const vars=themeVariables(t.id);
+  if(!t.particles){
+   assert.equal(vars['--theme-particle-display'],'none');
+   assert.equal(vars['--theme-particle-art'],'none');
+   continue;
+  }
+  const p=t.particles;
+  assert.match(p.asset,/^\/[a-zA-Z0-9/_\-.]+$/);
+  assert.ok(existsSync(join(process.cwd(),'public',p.asset.slice(1))));
+  assert.ok(p.tileWidth>=120&&p.tileHeight>=120);
+  assert.ok(p.durationSeconds>=12);
+  assert.ok(p.opacity>=0&&p.opacity<=.65);
+  assert.equal(vars['--theme-particle-display'],'block');
+  assert.equal(vars['--theme-particle-duration'],p.durationSeconds+'s');
+ }
+ assert.equal(themeVariables('unknown')['--theme-particle-display'],'none');
 });

@@ -464,3 +464,16 @@ html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-columns{border-
 html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(.answer-key-icon,.answer-key-section-icon,.answer-key-number){background:var(--theme-tint);color:var(--theme-link)}
 html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(input,select){border-color:var(--line)}
 html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(input,select):focus{border-color:var(--primary)}
+
+/* Optional falling particles: a clipped, sparse repeating asset on decorative
+   surfaces only. Translate a single layer; no animated layout or JS loop. */
+.theme-particles{display:var(--theme-particle-display,none);position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:0;border-radius:inherit;contain:paint}
+.theme-particles::before{content:"";position:absolute;inset:calc(-1 * var(--theme-particle-height,180px)) 0 0;background-image:var(--theme-particle-art,none);background-size:var(--theme-particle-width,240px) var(--theme-particle-height,180px);background-repeat:repeat;opacity:var(--theme-particle-opacity,0);animation:theme-particles-fall var(--theme-particle-duration,24s) linear infinite}
+@keyframes theme-particles-fall{from{transform:translateY(0)}to{transform:translateY(var(--theme-particle-height,180px))}}
+.topbar,.auth-story,.themed-loading-screen,.theme-home-art{position:relative}
+.theme-banner-copy,.topbar-left,.topbar-right,.auth-story>.brand,.auth-story-content,.auth-footer,.themed-loading-screen>.themed-loading-panel{position:relative;z-index:1}
+.theme-sidebar-art>.theme-particles{border-radius:0}
+.auth-story>.theme-particles,.themed-loading-screen>.theme-particles{max-height:100dvh}
+html[data-theme-pending="true"] .theme-particles{display:none}
+@media(max-width:760px){.theme-particles::before{opacity:calc(var(--theme-particle-opacity,0) * .65)}.topbar>.theme-particles{display:none}}
+@media(prefers-reduced-motion:reduce){.theme-particles{display:none}.theme-particles::before{animation:none}}

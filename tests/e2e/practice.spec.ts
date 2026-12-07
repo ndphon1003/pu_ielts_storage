@@ -836,6 +836,16 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await expect(page.locator('.sidebar .nav-caption')).toHaveCSS('color','rgb(235, 202, 152)');
  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toHaveCSS('color','rgb(255, 241, 219)');
  await expect(page.locator('.theme-preview[data-preview-theme="christmas"] .theme-preview-sidebar')).toBeVisible();
+ const particles=page.locator('.theme-banner>.theme-particles');
+ await expect(particles).toBeVisible();
+ await expect(particles).toHaveCSS('pointer-events','none');
+ const motion=await particles.evaluate(el=>({duration:getComputedStyle(el,'::before').animationDuration,image:getComputedStyle(el,'::before').backgroundImage}));
+ expect(motion.duration).toBe('24s');
+ expect(motion.image).toContain('snow-particles.svg');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect(particles).toBeHidden();
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await expect(particles).toBeVisible();
  const hero=page.locator('.theme-banner-art');
  await expect(hero).toBeVisible();
  await expect(hero).toHaveCSS('object-fit','contain');
@@ -854,6 +864,7 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await page.getByRole('radio',{name:/Halloween/}).check();await page.getByRole('button',{name:'Apply theme',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
  await expect(page.locator('.theme-banner')).toBeHidden();
+ await expect(page.locator('.topbar .theme-particles')).toBeHidden();
  await expect(page.locator('.theme-sidebar-art')).toBeHidden();
  await expect(page.locator('html')).toHaveAttribute('data-theme-layout','plain');
  const link=await exportLink(page,'Reading practice');await enterGuest(page,link);
@@ -911,6 +922,7 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await page.setViewportSize({width:1440,height:1000});
  await enterGuest(page,link);
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+ await expect(page.locator('.focus-layout .theme-particles')).toHaveCount(0);
  await expect(page.locator('.focus-brand')).toHaveCSS('color','rgb(143, 36, 57)');
  await expect(page.locator('.focus-brand')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await expect(page.locator('.highlight-toolbar button[aria-keyshortcuts="D"]')).toHaveCSS('color','rgb(32, 92, 76)');
@@ -948,6 +960,7 @@ test('cached Christmas theme is applied during a delayed workspace load',async({
   const loader=page.locator('.theme-page-content .themed-loading-panel');
   await expect(loader).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+  await expect(page.locator('.theme-page-content .themed-loading-screen>.theme-particles')).toBeVisible();
   await expect(loader.locator('.themed-loading-art')).toBeVisible();
  await expect(loader.locator('.themed-loading-art')).toHaveCSS('background-image',/christmas\/loading\.svg/);
   await expect(loader.locator('.themed-spinner')).toHaveCSS('border-top-color','rgb(143, 36, 57)');

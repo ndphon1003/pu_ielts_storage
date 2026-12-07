@@ -6,6 +6,7 @@ export type ThemeDefinition = {
  tokens: Record<string,string>;
  assets: { hero?:string; sidebar?:string; header?:string; trim?:string; loading?:string; preview?:string };
  banner?: {kicker:string;title:string;description:string}; greeting?:string;
+ particles?: {asset:string;tileWidth:number;tileHeight:number;durationSeconds:number;opacity:number};
 };
 export const BASE_TOKENS: Record<string,string> = {
   "primary": "#2563eb",
@@ -143,7 +144,14 @@ export const THEME_DEFINITIONS: ThemeDefinition[] = [
       "title": "Make this season shine.",
       "description": "Warm wishes and bright new beginnings."
     },
-    "greeting": "✦ Season’s greetings · Keep shining ✦"
+    "greeting": "✦ Season’s greetings · Keep shining ✦",
+    "particles": {
+      "asset": "/themes/christmas/snow-particles.svg",
+      "tileWidth": 240,
+      "tileHeight": 180,
+      "durationSeconds": 24,
+      "opacity": 0.55
+    }
   },
   {
     "id": "halloween",
@@ -188,9 +196,13 @@ export function themeVariables(id:unknown, definitions:ThemeDefinition[]=THEME_D
  const t=resolveTheme(id,definitions);
  // Basic retains the existing base stylesheet; only slot defaults are needed.
  const tokens=t.id===DEFAULT_THEME?{}:Object.fromEntries(Object.entries(t.tokens).map(([key,value])=>['--'+key,value]));
+ const particles=t.particles;
  return {...tokens,'--theme-hero-art':assetUrl(t.assets.hero),'--theme-sidebar-art':assetUrl(t.assets.sidebar),'--theme-header-art':assetUrl(t.assets.header),'--theme-trim-art':assetUrl(t.assets.trim),'--theme-loading-art':assetUrl(t.assets.loading),
   '--theme-loading-display':t.assets.loading?'block':'none','--theme-loading-default-display':t.assets.loading?'none':'block','--theme-sidebar-display':t.assets.sidebar?'block':'none','--theme-sidebar-space':t.assets.sidebar?'clamp(120px,30vh,270px)':'0px','--theme-sidebar-space-small':t.assets.sidebar?'clamp(78px,19vh,125px)':'0px','--theme-sidebar-note-display':t.assets.sidebar?'none':'block',
-  '--theme-study-display':t.assets.hero?'block':'none','--theme-study-default-display':t.assets.hero?'none':'block'};
+  '--theme-study-display':t.assets.hero?'block':'none','--theme-study-default-display':t.assets.hero?'none':'block',
+  '--theme-particle-display':particles?'block':'none','--theme-particle-art':assetUrl(particles?.asset),
+  '--theme-particle-width':(particles?.tileWidth??240)+'px','--theme-particle-height':(particles?.tileHeight??180)+'px',
+  '--theme-particle-duration':(particles?.durationSeconds??24)+'s','--theme-particle-opacity':String(particles?.opacity??0)};
 }
 export function themeStyles(definitions:ThemeDefinition[]=THEME_DEFINITIONS){return definitions.map(t=>'html[data-site-theme="'+t.id+'"]{'+Object.entries(themeVariables(t.id,definitions)).map(([k,v])=>k+':'+v+';').join('')+'}').join('\n');}
 export function themeBootstrapScript(definitions:ThemeDefinition[]=THEME_DEFINITIONS){
