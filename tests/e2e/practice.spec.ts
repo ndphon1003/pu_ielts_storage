@@ -817,6 +817,16 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
  await expect(page.locator('.christmas-banner')).toBeVisible();
  await expect(page.locator('.christmas-sidebar-art')).toBeVisible();
+ const sidebarArt=page.locator('.christmas-sidebar-art');
+ await expect(sidebarArt).toHaveCSS('position','absolute');
+ await expect(sidebarArt).toHaveCSS('pointer-events','none');
+ const sideBox=await page.locator('.app-shell>.sidebar').boundingBox();
+ const artBox=await sidebarArt.boundingBox();
+ const signOutBox=await page.getByRole('button',{name:'Sign out',exact:true}).boundingBox();
+ expect(Math.abs(artBox!.x-sideBox!.x)).toBeLessThanOrEqual(2);
+ expect(Math.abs(artBox!.width-sideBox!.width)).toBeLessThanOrEqual(2);
+ expect(artBox!.y+artBox!.height).toBeGreaterThanOrEqual(signOutBox!.y+signOutBox!.height);
+ await expect(page.getByRole('button',{name:'Sign out',exact:true})).toHaveCSS('z-index','1');
  await expect(page.locator('.theme-live-christmas')).toBeVisible();
  // Check actual computed contrast rather than only the data-theme attribute.
  await expect(page.getByRole('link',{name:'Overview',exact:true})).toHaveCSS('color','rgb(255, 241, 219)');

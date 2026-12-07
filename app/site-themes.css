@@ -73,7 +73,7 @@ html[data-site-theme="christmas"] .sidebar nav a.active{background:#fff0d5;color
 html[data-site-theme="christmas"] .sidebar nav a.active:before{background:#efc06d}
 html[data-site-theme="christmas"] .sidebar .nav-count{background:#f2d7a4;color:#6d2030}
 html[data-site-theme="christmas"] .sidebar-note{display:none}
-html[data-site-theme="christmas"] .christmas-sidebar-art{display:block;aspect-ratio:232/270;max-height:230px;margin:12px -6px 4px;background:url('/themes/christmas/sidebar.svg') center bottom/contain no-repeat;pointer-events:none}
+html[data-site-theme="christmas"] .christmas-sidebar-art{display:block;pointer-events:none}
 html[data-site-theme="christmas"] .sidebar-signout:hover{background:#ffffff18;color:#fff4d7}
 html[data-site-theme="christmas"] .app-shell .topbar{background:#0b3a36 url('/themes/christmas/header.svg') center/cover no-repeat;border-bottom:2px solid #d0a45f;box-shadow:none;color:#fff4da}
 html[data-site-theme="christmas"] .topbar :is(.breadcrumb,.breadcrumb strong,.today,.profile-label strong,.profile-label small,.icon-button){color:#fff3d9}
@@ -121,7 +121,7 @@ html[data-site-theme="christmas"] .theme-option.selected{background:#fffaf1}
 .theme-live-christmas .theme-demo-sidebar strong{color:#f7d697}
 .theme-live-christmas .theme-demo-content{background:#f8f1e6}
 @media(max-width:760px){html[data-site-theme="christmas"] .christmas-banner{min-height:138px;padding:15px;background-position:62% center}.christmas-banner-copy{max-width:66%}.christmas-banner p{font-size:11px}.christmas-kicker{font-size:8px}.theme-live-preview{grid-template-columns:1fr}.theme-demo-header span{display:none}}
-@media(max-height:700px){html[data-site-theme="christmas"] .christmas-sidebar-art{max-height:115px}}
+
 
 /* Christmas refinement: scoped contrast, uncropped artwork, compact settings. */
 html[data-site-theme="christmas"] body .app-shell>.sidebar{
@@ -139,8 +139,22 @@ html[data-site-theme="christmas"] body .app-shell .sidebar nav a:not(.active):ho
 html[data-site-theme="christmas"] body .app-shell .sidebar nav a.active{color:#741f33;background:#fff0d5;border:1px solid #ebc27c;box-shadow:0 2px 8px #37101d40}
 html[data-site-theme="christmas"] body .app-shell .sidebar nav a .ui-icon,
 html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout .ui-icon{color:inherit}
-html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-bottom{width:100%;align-self:stretch}
-html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{width:calc(100% + 24px);height:clamp(135px,29vh,265px);max-height:none;aspect-ratio:auto;margin:15px -12px 6px;background-size:contain;background-position:center bottom}
+/* The winter scene belongs to the sidebar footer, not a separate picture/card.
+   Reserve space in flow for the scene; paint it edge-to-edge behind the sign-out
+   control. The transparent SVG fades into the existing burgundy background. */
+html[data-site-theme="christmas"] body .app-shell>.sidebar{--sidebar-inset:18px;--sidebar-bottom-inset:18px;padding-inline:var(--sidebar-inset);padding-bottom:var(--sidebar-bottom-inset)}
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-bottom{position:relative;isolation:isolate;width:100%;align-self:stretch;flex-shrink:0;padding-top:clamp(120px,30vh,270px)}
+html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{
+ position:absolute;inset:0 calc(-1 * var(--sidebar-inset)) calc(-1 * var(--sidebar-bottom-inset));
+ width:auto;height:auto;max-height:none;margin:0;z-index:-1;
+ background:url('/themes/christmas/sidebar.svg') center bottom/contain no-repeat;
+ border:0;border-radius:0;box-shadow:none;pointer-events:none
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout{
+ position:relative;z-index:1;background:transparent
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout:hover{background:#ffffff16;color:#fffaf0}
+@media(max-width:1200px){html[data-site-theme="christmas"] body .app-shell>.sidebar{--sidebar-inset:12px}}
 html[data-site-theme="christmas"] .app-shell>.sidebar::before,
 html[data-site-theme="christmas"] .app-shell .topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;background:url('/themes/christmas/awning.svg') left top/58px 20px repeat-x;pointer-events:none;z-index:1}
 html[data-site-theme="christmas"] body .app-shell .topbar{position:relative;height:86px;padding-top:17px;background:linear-gradient(90deg,#103e36 0%,#103e36 24%,#103e3670 50%,#103e3600 80%),url('/themes/christmas/header.svg') right bottom/auto 100% no-repeat,#103e36;border-bottom:2px solid #d5af6d}
@@ -190,7 +204,7 @@ html[data-site-theme="christmas"] .christmas-home-art{aspect-ratio:1200/340;back
 html[data-site-theme="christmas"] .theme-settings-layout .theme-live-preview{border-top:4px solid #cda55b}
 @media(max-width:1120px){.theme-settings-layout{grid-template-columns:1fr}.theme-settings-layout .theme-live-preview{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}}
 @media(max-width:760px){html[data-site-theme="christmas"] body .app-shell .topbar{height:75px;padding-top:15px;background-position:right bottom}html[data-site-theme="christmas"] .christmas-banner{grid-template-columns:1fr}.christmas-banner-copy{grid-column:1;grid-row:1;padding:17px 18px 0}.christmas-banner-art{grid-column:1;grid-row:2}.christmas-banner h2{font-size:24px}.theme-settings-layout .theme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}.theme-settings-layout .theme-live-preview{grid-template-columns:1fr}.theme-settings-layout .theme-settings-panel{padding:15px}.theme-header-actions{width:100%}}
-@media(max-height:560px){html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{height:96px}}
+@media(max-height:650px){html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-bottom{padding-top:clamp(78px,19vh,125px)}}
 
 /* Learner and login Christmas screens. Scope the dark story panel explicitly:
    the shared seasonal :is() rules above otherwise win the specificity contest. */
