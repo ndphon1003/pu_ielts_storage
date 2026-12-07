@@ -567,10 +567,21 @@ test('teacher authors native Reading formats and guest answers survive reload on
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
+  await page.getByRole('combobox',{name:'Answer 2',exact:true}).selectOption({label:'B · A new building'});
+  await page.getByRole('textbox',{name:'Answer 7',exact:true}).fill('magazines');
   await page.getByRole('button',{name:'Submit exam',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Automatic score'})).toBeVisible();
-  await expect(page.getByText('7 / 7',{exact:true})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Automatic results summary'}).getByText('5 / 7',{exact:true})).toBeVisible();
+  const correct=page.getByLabel('Automatic result for question 1',{exact:true});
+  await expect(correct.locator('.auto-answer-row.correct')).toContainText('✓');
+  const wrong=page.getByLabel('Automatic result for question 2',{exact:true});
+  await expect(wrong.locator('.auto-answer-row.incorrect')).toContainText('✗');
+  await expect(wrong.locator('.auto-answer-row.incorrect')).toContainText('B · A new building');
+  await expect(wrong.locator('.expected')).toContainText('A · Opening the library');
+  await expect(page.getByLabel('Automatic result for question 7',{exact:true}).locator('.expected')).toContainText('books');
+  await page.reload();
+  await expect(page.getByLabel('Automatic result for question 7',{exact:true}).locator('.auto-answer-row.incorrect')).toContainText('magazines');
 });
 test('Speaking Part 2 guest session prepares for 60 seconds and stops recording at 120', async ({
   page,

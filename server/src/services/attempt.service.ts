@@ -85,6 +85,8 @@ export function serializeAttempt(document: { toJSON(): unknown }, viewerRole: st
   delete value.invitationTokenHash;
   delete value.claimKeyHash;
   delete value.accessTokenHash;
+  // Correct answers are part of a completed attempt snapshot, never an active session.
+  if (!['SUBMITTED', 'GRADED'].includes(String(value.status))) delete value.autoResult;
   if (viewerRole !== 'TEACHER' && !released) {
     value.grading = { questionFeedback: {}, skillScores: {}, overallFeedback: '', gradedAt: null, releasedAt: null };
   }

@@ -13,5 +13,8 @@ test('case, whitespace, alternatives, unordered choice and blank answers',()=>{
  assert.deepEqual(result.skills.reading,{correct:2,total:4});
  assert.equal(result.points.b?.score,1);
  assert.equal(result.points.c?.score,0);
+ assert.deepEqual(result.points.a?.correctAnswers,['New York | NYC']);
+ assert.deepEqual(result.points.b?.correctAnswers,['x','y']);
+ assert.deepEqual(result.points.c?.correctAnswers,['ii']);
  assert.equal(gradeAutomatically(exam,key,{reading:{a:{text:'NYC'},b:{selectedOptionIds:['y','x']},c:{selectedOptionIds:['ii']}}}).skills.reading?.correct,4);
 });

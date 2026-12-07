@@ -5238,3 +5238,24 @@ input[type=radio],input[type=checkbox]{width:16px;height:16px;flex-shrink:0}
 .answer-key-question { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: .5rem 1rem; padding: .65rem 0; border-bottom: 1px solid #e5e7eb; }
 .answer-key-question > p { grid-column: 1/-1; margin: 0; overflow-wrap: anywhere; }
 .answer-key-question select { min-width: 0; max-width: 100%; }
+
+/* Immediate, accessible automatic results; status uses text, icons and colour. */
+.auto-score-overview { margin: 1rem 0; }
+.auto-score-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: .8rem; }
+.auto-score-card { text-align: left; display: grid; gap: .4rem; background: #fff; border: 1px solid #dbe2ea; border-radius: 12px; padding: 1rem; color: #172033; }
+.auto-score-card.active { border-color: #2563eb; box-shadow: 0 0 0 1px #2563eb; }
+.auto-score-card > strong { font-size: 1.8rem; line-height: 1.2; }
+.auto-score-counts { display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .875rem; }
+.auto-score-counts span:first-child, .auto-answer-status.correct { color: #166534; }
+.auto-score-counts span:last-child, .auto-answer-status.incorrect { color: #b91c1c; }
+.auto-answer-status.partial { color: #92400e; }
+.auto-answer-status { font-weight: 700; margin: .5rem 0; }
+.auto-answer-hint { font-size: .85rem; color: #475569; }
+.auto-answer-row { display: grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr); align-items: start; gap: .65rem; padding: .75rem; border: 1px solid; border-radius: 9px; margin: .4rem 0; }
+.auto-answer-row.correct { background: #f0fdf4; border-color: #86efac; color: #166534; }
+.auto-answer-row.incorrect { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.auto-answer-mark { font-size: 1.25rem; line-height: 1.3; font-weight: 800; }
+.auto-answer-value { display: grid; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
+.auto-answer-value.expected { color: #166534; }
+.auto-answer-label { font-size: .75rem; font-weight: 600; }
+@media(max-width:480px) { .auto-answer-row { grid-template-columns: auto minmax(0,1fr); } .auto-answer-row .expected { grid-column: 2; } }

@@ -39,7 +39,7 @@ export function validateAnswerKey(exam: any, raw: unknown, complete: boolean): K
 }
 export function gradeAutomatically(exam: any, key: Key, answers: Record<string, Record<string, unknown>>) {
   const skills: Record<string,{correct:number;total:number}> = {};
-  const points: Record<string,{score:number;total:number;skill:string}> = Object.create(null);
+  const points: Record<string,{score:number;total:number;skill:string;correctAnswers:string[]}> = Object.create(null);
   const feedback: Record<string,{score:number;comment:string}> = Object.create(null);
   for (const q of questions(exam)) {
     const expected=key[q.id];
@@ -55,7 +55,7 @@ export function gradeAutomatically(exam: any, key: Key, answers: Record<string, 
     }
     const summary=skills[q.skill]??={correct:0,total:0};
     summary.correct+=score;summary.total+=q.slots;
-    points[q.id]={score,total:q.slots,skill:q.skill};
+    points[q.id]={score,total:q.slots,skill:q.skill,correctAnswers:[...expected]};
     feedback[q.id]={score,comment:''};
   }
   return {skills,points,feedback};
