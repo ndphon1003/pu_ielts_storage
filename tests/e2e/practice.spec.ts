@@ -864,6 +864,7 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await expect(page.locator('.default-study-art')).toBeVisible();
  await expect(page.locator('.theme-home-art')).toBeHidden();
  await page.setViewportSize({width:1440,height:1000});
+ await teacherLogin(page);
  await page.goto('/teacher/settings');
  await page.getByRole('radio',{name:/Basic/}).check();
  await page.getByRole('button',{name:'Apply theme',exact:true}).click();

@@ -423,3 +423,44 @@ html[data-site-theme]:not([data-site-theme="basic"]) .themed-loading-panel .them
 .theme-live-preview[data-preview-layout="illustrated"] .theme-demo-content{background:var(--sample-bg)}
 .theme-banner:not(.has-art){grid-template-columns:minmax(0,1fr)}
 @media(max-width:760px){.theme-banner{grid-template-columns:1fr}.theme-banner-copy{grid-column:1;grid-row:1;padding:17px 18px}.theme-banner-art{grid-column:1;grid-row:2}}
+
+/* Legacy editor and exam controls: use inherited roles rather than the
+   original blue palette. Skill identity, correctness and warning colours
+   remain deliberately independent of appearance. */
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.field-label,.editor-field,.search-field .ui-icon,.icon-button){color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.choice,.reading-workspace .choice){color:var(--ink)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question .choice-options .choice-letter{color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question .choice-options .choice:hover:not(.selected){border-color:var(--focus);background:var(--background)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question .choice-options .choice.selected{background:var(--theme-tint);border-color:var(--focus);color:var(--ink)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question .choice-options .choice.selected .choice-letter{color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question .choice-options .choice:focus-within{outline-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .wizard-steps button.active>span{box-shadow:0 0 0 4px var(--theme-tint)}
+html[data-site-theme]:not([data-site-theme="basic"]) .wizard-steps button:not(:last-child)::after{background:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) .wizard-steps button:not(.active):not(.complete)>span{background:var(--surface-soft);color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-sections>div>button.active,
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-sections>button.active{background:var(--theme-tint);color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-sections>.editor-section-skill>button.editor-restore-section{background:var(--background);border-color:var(--focus);color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-sections>.editor-section-skill>button.editor-restore-section:hover:not(:disabled){background:var(--theme-tint)}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-undo-section{background:var(--theme-tint);border-color:var(--line);color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .format-toolbar,
+html[data-site-theme]:not([data-site-theme="basic"]) .matching-author-bank,
+html[data-site-theme]:not([data-site-theme="basic"]) .matching-author-prompts,
+html[data-site-theme]:not([data-site-theme="basic"]) .matching-reference,
+html[data-site-theme]:not([data-site-theme="basic"]) .matching-answer-review{background:var(--background);border-color:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) .format-toolbar button:hover:not(:disabled),
+html[data-site-theme]:not([data-site-theme="basic"]) .format-slot{background:var(--theme-tint);border-color:var(--focus);color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .matching-reference-label{color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .file-uploader{background:var(--background);border-color:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) .file-uploader:hover{background:var(--theme-tint);border-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .file-uploader:focus-within{outline-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .file-uploader :is(strong,small){color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-note{background:var(--theme-tint);border-color:var(--line);color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-note code{background:var(--surface-soft)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-note p{color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-section-count:not(.is-complete),
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-field-state:not(.is-complete){background:var(--surface-soft);color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-question{border-bottom-color:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-columns{border-color:var(--line);color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(.answer-key-icon,.answer-key-section-icon,.answer-key-number){background:var(--theme-tint);color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(input,select){border-color:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(input,select):focus{border-color:var(--primary)}
