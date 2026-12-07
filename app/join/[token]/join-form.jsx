@@ -55,7 +55,7 @@ export default function JoinForm({token}) {
   const valid=learner.fullName.trim().length>=2&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(learner.email.trim());
   return <>
     {loading&&<p role="status">Opening your exam…</p>}
-    {info&&<><span className="eyebrow">YOUR EXAM INVITATION</span><h1>{info.exam.title}</h1><p>{info.exam.description}</p><p>{info.exam.skills.join(' · ')}</p>{!info.invitation.claimed&&<div className="exam-entry-rules"><strong>{info.exam.durationMinutes?info.exam.durationMinutes+' minutes · Countdown starts when you start':'No time limit'}</strong><p>Stay on the exam tab. Leaving the tab is recorded and may trigger a warning. {info.exam.durationMinutes?'When time runs out, saved answers are submitted automatically.':''}</p></div>}
+    {info&&<><span className="eyebrow">YOUR EXAM INVITATION</span><h1>{info.exam.title}</h1><p className="guest-exam-description">{info.exam.description}</p><div className="guest-exam-skills">{info.exam.skills.map(skill=><span key={skill}>{skill}</span>)}</div>{!info.invitation.claimed&&<div className="exam-entry-rules"><strong>{info.exam.durationMinutes?info.exam.durationMinutes+' minutes · Countdown starts when you start':'No time limit'}</strong><p>Stay on the exam tab. Leaving the tab is recorded and may trigger a warning. {info.exam.durationMinutes?'When time runs out, saved answers are submitted automatically.':''}</p></div>}
       {!info.invitation.claimed?<><p>Enter your details before starting. Your answers are saved automatically. Use this browser to resume your session.</p><form onSubmit={start}>
       {field('fullName','Full name',{required:true,minLength:2,maxLength:120,autoComplete:'name'})}
       {field('email','Email',{required:true,type:'email',maxLength:254,autoComplete:'email'})}

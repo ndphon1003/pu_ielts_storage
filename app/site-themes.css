@@ -187,3 +187,88 @@ html[data-site-theme="christmas"] .theme-settings-layout .theme-live-preview{bor
 @media(max-width:1120px){.theme-settings-layout{grid-template-columns:1fr}.theme-settings-layout .theme-live-preview{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}}
 @media(max-width:760px){html[data-site-theme="christmas"] body .app-shell .topbar{height:75px;padding-top:15px;background-position:right bottom}html[data-site-theme="christmas"] .christmas-banner{grid-template-columns:1fr}.christmas-banner-copy{grid-column:1;grid-row:1;padding:17px 18px 0}.christmas-banner-art{grid-column:1;grid-row:2}.christmas-banner h2{font-size:24px}.theme-settings-layout .theme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}.theme-settings-layout .theme-live-preview{grid-template-columns:1fr}.theme-settings-layout .theme-settings-panel{padding:15px}.theme-header-actions{width:100%}}
 @media(max-height:560px){html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{height:96px}}
+
+/* Learner and login Christmas screens. Scope the dark story panel explicitly:
+   the shared seasonal :is() rules above otherwise win the specificity contest. */
+html[data-site-theme="christmas"] body .auth-layout{
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#f8f1e6
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story{
+ position:relative;min-width:0;padding:clamp(28px,4vw,60px);padding-top:clamp(46px,5vw,72px);
+ background:linear-gradient(170deg,#103e36 0%,#103e40 42%,#102f45 100%);
+ color:#fff4da;border-top:0;border-right:1px solid #d0aa68;
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story::before{
+ content:"";position:absolute;inset:0 0 auto;height:21px;
+ background:url('/themes/christmas/awning.svg') left top/60px 21px repeat-x;pointer-events:none
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .brand,
+html[data-site-theme="christmas"] body .auth-layout .auth-story .brand b{color:#fff4da}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .brand-mark{background:#8f2439;color:#fff4da;border:1px solid #d8b26b}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content{max-width:560px;margin:clamp(36px,6vh,68px) auto 30px}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content .eyebrow{color:#f0d49c}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content h1{
+ color:#fff4da;font-size:clamp(32px,3.6vw,54px);line-height:1.13;margin:18px 0
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content h1 span{color:#f1cc82}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content>p,
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-footer{color:#f2e6cd;font-size:13px;line-height:1.65}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .christmas-auth-art{
+ display:block;width:100%;max-width:none;height:auto;aspect-ratio:1200/340;object-fit:contain;
+ border:1px solid #c8aa6d;border-radius:12px;margin:26px 0 0;background:none;
+ box-shadow:0 12px 35px #071f2a50
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-footer{margin-top:auto;font-size:11px}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side{
+ min-width:0;padding:clamp(24px,4vw,56px);background:#f8f1e6;color:#173b35
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card{
+ max-width:480px;margin:clamp(20px,4vh,42px) auto 0;width:100%;min-width:0
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card h1{
+ color:#173b35;font-size:clamp(26px,2.7vw,36px);line-height:1.2;overflow-wrap:anywhere
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card :is(.field-label,.eyebrow,.login-intro,.login-footnote,.checkbox-label),
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card>p{color:#5c5144}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card>p.field-error{color:#a51e27}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-emblem{background:#f1e6d3;color:#8f2439;border:1px solid #e1c99f}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .input-icon .ui-icon{color:#75674f}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side input:not([type=checkbox]):not([type=radio]){
+ background:#fff;color:#173b35;border-color:#d9c9b2;min-width:0
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side input:focus{border-color:#8f2439;outline-color:#8f2439}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-submit{min-height:46px}
+.guest-exam-description{white-space:pre-line;overflow-wrap:anywhere}
+.guest-exam-skills{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.guest-exam-skills>span{text-transform:capitalize;background:var(--surface-soft,#edf4ff);color:var(--ink);border:1px solid var(--line);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+html[data-site-theme="christmas"] body .auth-layout .guest-entry .exam-entry-rules{background:#f2e7d3;color:#173b35;border-color:#dfca9f;padding:13px 15px;margin:16px 0}
+html[data-site-theme="christmas"] body .auth-layout .guest-entry .exam-entry-rules p{color:#5c5144;line-height:1.6}
+html[data-site-theme="christmas"] body .auth-layout .guest-entry .field-label{margin:16px 0 6px}
+/* A calm, light exam environment; maintain semantic warning and grading colours. */
+html[data-site-theme="christmas"] body .focus-layout .focus-header{
+ background:#fffaf1;color:#173b35;box-shadow:inset 0 3px #cda55b
+}
+html[data-site-theme="christmas"] body .focus-layout .focus-brand{background:transparent;color:#8f2439}
+html[data-site-theme="christmas"] body .focus-layout .focus-header .exam-timer:not(.timer-urgent){background:#f1e6d3;color:#58462e;border:1px solid #dfc99e}
+html[data-site-theme="christmas"] body .focus-layout .focus-header .exam-timer.timer-urgent{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar{background:#fffaf1;color:#173b35}
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar .question-navigation button:not(.active),
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar .workspace-progress :is(strong,p,div:first-child){color:#665e53}
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar .question-navigation button.active{background:#f1e6d3;color:#741f33}
+html[data-site-theme="christmas"] body .focus-layout .question-pagination>a.answered{background:#e7f1e8;color:#145b41;border-color:#a9cbb4}
+html[data-site-theme="christmas"] body .focus-layout .workspace-actions{background:#fffaf1;border-color:#e6d7c2}
+html[data-site-theme="christmas"] body .focus-layout .workspace-main .choice.selected{background:#f5e8d6;color:#173b35;border-color:#b79155}
+html[data-site-theme="christmas"] body .review-page{color:#173b35}
+html[data-site-theme="christmas"] body .review-page .review-nav button:not(.active){color:#665e53}
+html[data-site-theme="christmas"] body .review-page .review-nav button.active{background:#f1e6d3;color:#741f33}
+html[data-site-theme="christmas"] body .review-page .student-info .avatar{background:#f1e6d3;color:#741f33}
+html[data-site-theme="christmas"] body .review-page .result-band>strong{color:#741f33}
+html[data-site-theme="christmas"] body .review-page .result-band>span{color:#665e53}
+@media(max-width:760px){
+ html[data-site-theme="christmas"] body .auth-layout{grid-template-columns:minmax(0,1fr)}
+ html[data-site-theme="christmas"] body .auth-layout .auth-story{display:flex;padding:34px 22px 18px;border-right:0;border-bottom:2px solid #cda55b}
+ html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content,
+ html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-footer{display:none}
+ html[data-site-theme="christmas"] body .auth-layout .auth-form-side{min-height:0;padding:20px}
+ html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card{margin:20px auto 0}
+}
