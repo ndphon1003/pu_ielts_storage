@@ -952,13 +952,14 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await expect(learnerArt).toHaveCSS('background-size','100% 100%');
  await expect(learnerArt).toHaveCSS('pointer-events','none');
  const expectFullBleed=async()=>{
-  const sidebar=await page.locator('.focus-sidebar').boundingBox();
-  const art=await learnerArt.boundingBox();
-  const progress=await page.locator('.focus-sidebar .workspace-progress').boundingBox();
-  expect(sidebar).not.toBeNull();expect(art).not.toBeNull();expect(progress).not.toBeNull();
-  expect(Math.abs(art!.x-sidebar!.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(art!.width-sidebar!.width)).toBeLessThanOrEqual(2);
-  expect(art!.y+art!.height).toBeGreaterThanOrEqual(progress!.y+progress!.height-1);
+  // Read all geometry in the same browser evaluation, so the mobile drawer's
+  // translating animation cannot move the sidebar between measurements.
+  await expect.poll(()=>learnerArt.evaluate(el=>{
+   const sidebar=el.closest('.focus-sidebar')!.getBoundingClientRect();
+   const art=el.getBoundingClientRect();
+   const progress=el.closest('.focus-sidebar')!.querySelector('.workspace-progress')!.getBoundingClientRect();
+   return Math.max(Math.abs(art.left-sidebar.left),Math.abs(art.right-sidebar.right),Math.max(0,progress.bottom-art.bottom));
+  })).toBeLessThanOrEqual(2);
  };
  await expectFullBleed();
  await expect(page.getByRole('progressbar',{name:'Your progress'})).toBeVisible();
@@ -978,7 +979,10 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await page.screenshot({path:'test-results/christmas-learner-workspace-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'Toggle exam navigation'}).click();
  await expect(page.locator('.focus-sidebar.open .theme-sidebar-art')).toBeVisible();
+ // Wait for the drawer to reach the viewport edge before the final check.
+ await expect.poll(()=>page.locator('.focus-sidebar.open').evaluate(el=>Math.abs(el.getBoundingClientRect().left))).toBeLessThanOrEqual(1);
  await expectFullBleed();
+ await page.screenshot({path:'test-results/christmas-learner-sidebar-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'Toggle exam navigation'}).click();
  await page.setViewportSize({width:1440,height:1000});
  await page.getByRole('button',{name:'Submit exam',exact:true}).click();
@@ -1084,5 +1088,5 @@ test('teacher copies existing invitation links without creating another attempt'
  await expect(row.getByRole('button',{name:'Copy link',exact:true})).toHaveCount(0);
  await expect(input).toHaveCount(0);
  await page.goto(original);
- await expect(page.getByRole('alert')).toContainText('This invitation is unavailable');
+ await expect(page.getByRole('alert').filter({hasText:'This invitation is unavailable'})).toBeVisible();
 });
