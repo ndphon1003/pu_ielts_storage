@@ -1,5 +1,6 @@
 'use client';
 import Icon from './ui-icon';
+import ThemedLoading from './themed-loading';
 import ReadingSplitHandle from './reading-split';
 import {useState,useEffect,useRef,useMemo} from 'react';
 import {request,teacherToken} from '../lib/client-api.mjs';
@@ -65,7 +66,7 @@ export default function Workspace({id,preview=false}){
  async function go(index){if(index<0||index>=sections.length||!ready())return;if(await save()){setActive(index);setNav(false);window.scrollTo({top:0,behavior:'smooth'});}}
  async function leave(e){e.preventDefault();if(!ready()||state.current.expired)return;if(await save()){state.current.leaving=true;window.location.assign(preview?'/teacher/exams':'/');}}
  async function submit(){if(!ready()||state.current.submitting||state.current.expired)return;state.current.submitting=true;setConfirm(null);clearTimeout(debounce.current);setSaving(true);await queue.current;setSaving(true);try{const s=state.current;await request('/attempts/'+encodeURIComponent(id)+'/submit',{method:'POST',token:s.token,body:{answers:s.answers,elapsedSeconds:s.elapsed,tabSwitchCount:s.tabSwitchCount}});openResults();}catch(cause){setError(cause.message);}finally{state.current.submitting=false;setSaving(false);}}
- if(!exam)return <main className="public-home"><section className="card"><p role={error?'alert':'status'}>{error||'Opening your practice…'}</p></section></main>;
+ if(!exam)return error?<main className="public-home"><section className="card"><p role="alert">{error}</p></section></main>:<ThemedLoading message="Opening your practice…"/>;
  const clockSeconds=remaining??elapsed;
  const clock=[Math.floor(clockSeconds/3600),Math.floor(clockSeconds/60)%60,clockSeconds%60].map(n=>String(n).padStart(2,'0')).join(':');
  return <MediaTokenContext.Provider value={state.current.token}><div className="focus-layout"><header className="focus-header"><div><a className="back-link" href={preview?'/teacher/exams':'/'} onClick={leave}><Icon name="back"/><span>{preview?'Back to exams':'Back to home'}</span></a><span className="focus-divider"/><span className="focus-brand"><Icon name="cap"/></span><strong>{exam.title}</strong>{preview&&<span className="status-badge draft">Preview</span>}</div><div><span className="save-status"><Icon name={saving?'clock':dirty?'writing':'check'}/>{saving?'Saving…':dirty?'Unsaved changes':preview?'Preview mode':'All changes saved'}</span>{!preview&&<span className={'exam-tab-count '+(tabSwitchCount?'has-switches':'')} title="Recorded tab switches"><Icon name="eye"/><span>Tab switches: {tabSwitchCount}</span></span>}<span className={'exam-timer '+(remaining!==null&&remaining<=300?'timer-urgent':'')} aria-label={remaining===null?'Elapsed time':'Time remaining'}><Icon name="clock"/>{clock}</span><button className="icon-button mobile-menu" onClick={()=>setNav(!nav)} aria-label="Toggle exam navigation"><Icon name="menu"/></button></div></header>

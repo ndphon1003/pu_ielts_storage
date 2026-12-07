@@ -10,21 +10,25 @@ export default function SiteThemeProvider({children}){
  const apply=useCallback(id=>{
   if(!validTheme(id))return;
   document.documentElement.dataset.siteTheme=id;
+  delete document.documentElement.dataset.themePending;
+  try{localStorage.setItem('ielts-site-theme',id);}catch{}
   setTheme(id);
  },[]);
  const refresh=useCallback(async()=>{
   if(saving.current)return;
   const version=++seq.current;
   try{
-   const result=await request('/settings/theme');
+   const result=await request('/settings/theme',{signal:AbortSignal.timeout(8000)});
    if(version!==seq.current||saving.current)return;
    if(!validTheme(result.theme))throw new Error('Unsupported website theme');
    apply(result.theme);setError('');setLoaded(true);
   }catch{
-   if(version===seq.current&&!saving.current){setError('Could not load the website theme.');setLoaded(true);}
+   if(version===seq.current&&!saving.current){delete document.documentElement.dataset.themePending;setError('Could not load the website theme.');setLoaded(true);}
   }
  },[apply]);
  useEffect(()=>{
+  const cached=document.documentElement.dataset.siteTheme;
+  if(validTheme(cached))setTheme(cached);
   void refresh();
   const focus=()=>{if(document.visibilityState==='visible')void refresh();};
   const timer=setInterval(focus,30000);

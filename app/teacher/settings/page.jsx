@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import ThemedLoading,{LoadingSpinner} from '../../../components/themed-loading';
 import ChristmasBanner from '../../../components/christmas-banner';
 import Icon from '../../../components/ui-icon';
 import {useSiteTheme} from '../../../components/site-theme-provider';
@@ -21,12 +22,12 @@ export default function ThemeSettings(){
   finally{setBusy(false);}
  }
  return <>
- <div className="page-heading theme-page-heading"><div><span className="eyebrow">WORKSPACE APPEARANCE</span><h1>Theme settings<span className="title-dot">.</span></h1><p>Choose the appearance of the entire IELTS Practice website.</p></div><div className="theme-header-actions"><button type="button" className="btn btn-secondary" disabled={busy||choice===theme} onClick={()=>setSelected(null)}>Cancel changes</button><button type="button" className="btn" disabled={busy||!loaded||choice===theme} onClick={apply}><Icon name="check"/>{busy?'Applying…':'Apply theme'}</button></div></div>
+ <div className="page-heading theme-page-heading"><div><span className="eyebrow">WORKSPACE APPEARANCE</span><h1>Theme settings<span className="title-dot">.</span></h1><p>Choose the appearance of the entire IELTS Practice website.</p></div><div className="theme-header-actions"><button type="button" className="btn btn-secondary" disabled={busy||choice===theme} onClick={()=>setSelected(null)}>Cancel changes</button><button type="button" className="btn" disabled={busy||!loaded||choice===theme} onClick={apply}>{busy?<LoadingSpinner/>:<Icon name="check"/>}{busy?'Applying…':'Apply theme'}</button></div></div>
  <ChristmasBanner/>
  <div className="theme-settings-layout"><section className="card theme-settings-panel">
   <div className="theme-settings-heading"><div><h2>Website theme</h2><p>Applies to every teacher and learner page, including exams and results.</p></div><span className="theme-current"><Icon name="check"/> Active: {SITE_THEMES.find(t=>t.id===theme)?.name}</span></div>
   {error&&<p role="alert" className="field-error">{error} <button className="text-button" onClick={refresh}>Retry</button></p>}
-  {!loaded?<p role="status">Loading appearance…</p>:<div className="theme-grid" role="radiogroup" aria-label="Website theme">{SITE_THEMES.map(t=><label key={t.id} className={'theme-option '+(choice===t.id?'selected':'')} style={{'--sample-primary':t.primary,'--sample-accent':t.accent,'--sample-bg':t.background,'--sample-soft':t.soft,'--sample-ink':t.ink}}>
+  {!loaded?<ThemedLoading inline message="Loading appearance…"/>:<div className="theme-grid" role="radiogroup" aria-label="Website theme">{SITE_THEMES.map(t=><label key={t.id} className={'theme-option '+(choice===t.id?'selected':'')} style={{'--sample-primary':t.primary,'--sample-accent':t.accent,'--sample-bg':t.background,'--sample-soft':t.soft,'--sample-ink':t.ink}}>
    <input type="radio" name="site-theme" value={t.id} checked={choice===t.id} onChange={()=>setSelected(t.id)} disabled={busy}/>
    <div className={'theme-preview theme-preview-'+t.id}><div className="theme-preview-nav"><i/><i/><i/></div><div className="theme-preview-body"><div className="theme-preview-sidebar"><i/><i/><i/></div><div className="theme-preview-main"><div className="theme-preview-title">IELTS Practice</div>{t.id==='christmas'?<img className="theme-scene-thumbnail" src="/themes/christmas/winter-night.svg" alt="" aria-hidden="true"/>:<ThemeArtwork symbol={t.symbol}/>}<div className="theme-preview-line"/><div className="theme-preview-button">Start practice</div></div></div></div>
    <div className="theme-option-copy"><div><strong>{t.name}</strong>{theme===t.id&&<small>Active</small>}</div><p>{t.description}</p><span className="theme-swatches"><i/><i/><i/></span></div>

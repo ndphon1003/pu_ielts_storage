@@ -904,3 +904,38 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:'test-results/christmas-learner-results-mobile.png',fullPage:true});
 });
+
+test('cached Christmas theme is applied during a delayed workspace load',async({page})=>{
+ await teacherLogin(page);
+ await page.getByRole('link',{name:'Theme settings',exact:true}).click();
+ await page.getByRole('radio',{name:/Christmas/}).check();
+ await page.getByRole('button',{name:'Apply theme',exact:true}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+ let release!:()=>void;
+ const gate=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/api/v1/auth/me',async route=>{await gate;await route.fallback();});
+ try{
+  await page.reload({waitUntil:'domcontentloaded'});
+  const loader=page.locator('.theme-page-content .themed-loading-panel');
+  await expect(loader).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+  await expect(loader.locator('.themed-loading-tree')).toBeVisible();
+  await expect(loader.locator('.themed-spinner')).toHaveCSS('border-top-color','rgb(143, 36, 57)');
+  await page.screenshot({path:'test-results/christmas-loading-workspace.png',fullPage:true});
+ }finally{release();}
+ await expect(page.getByRole('heading',{name:'Website theme',exact:true})).toBeVisible();
+});
+test('first visit waits neutrally for global theme, then applies server selection',async({page})=>{
+ let release!:()=>void;
+ const gate=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/api/v1/settings/theme',async route=>{await gate;await route.fulfill({json:{theme:'christmas'}});});
+ try{
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('html')).toHaveAttribute('data-theme-pending','true');
+  await expect(page.locator('.theme-bootstrap-loader .themed-loading-panel')).toBeVisible();
+  await expect(page.locator('.theme-page-content')).toBeHidden();
+ }finally{release();}
+ await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+ await expect(page.locator('.theme-bootstrap-loader')).toBeHidden();
+ await expect(page.getByRole('link',{name:'Teacher login',exact:true})).toBeVisible();
+});

@@ -1,5 +1,6 @@
 'use client';
 import Icon from './ui-icon';
+import ThemedLoading from './themed-loading';
 import AutomaticAnswerResult from './automatic-answer-result';
 import {useState,useEffect,useRef} from 'react';
 import {request,teacherToken} from '../lib/client-api.mjs';
@@ -22,7 +23,7 @@ export default function Review({id,teacher=false}){
  if(!token.current){window.location.replace(teacher?'/login?returnUrl='+encodeURIComponent(window.location.pathname):'/session-unavailable');return;}
  load(controller.signal,true).catch(cause=>{if(!controller.signal.aborted){if(!teacher&&(cause.status===401||cause.status===404))window.location.replace('/session-unavailable');else setError(cause.message);}});return()=>controller.abort();},[id,teacher]);
  useEffect(()=>{const listener=e=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',listener);return()=>window.removeEventListener('beforeunload',listener);},[dirty]);
- if(!data)return <main className="public-home"><section className="card"><p role={error?'alert':'status'}>{error||'Opening session…'}</p></section></main>;
+ if(!data)return error?<main className="public-home"><section className="card"><p role="alert">{error}</p></section></main>:<ThemedLoading message="Opening session…"/>;
  const {exam,attempt}=data,skills=examSkills(exam),released=!!attempt.grading?.releasedAt,canGrade=teacher&&['SUBMITTED','GRADED'].includes(attempt.status),sections=examSections(exam).filter(s=>s.skill===skill),average=bandScore(attempt);
  const change=fn=>{if(saving)return;setGrading(prev=>fn(prev));setDirty(true);};
  function feedback(id,patch){change(prev=>({...prev,questionFeedback:{...prev.questionFeedback,[id]:{score:null,comment:'',...prev.questionFeedback[id],...patch}}}));}
