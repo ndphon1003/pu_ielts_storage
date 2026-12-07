@@ -462,6 +462,11 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(completion).toHaveValue(/\[6\].*\[7\]/s);
   await expect(inline.getByText('2 answer slots created.',{exact:false})).toBeVisible();
   await page.getByRole('button', { name: 'Preview exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to answer key' }).click();
+  await expect(page.getByRole('heading', {name:'Answer key',exact:true})).toBeVisible();
+  await page.getByRole('combobox',{name:'Answer 1',exact:true}).selectOption({label:'TRUE'});
+  await page.getByRole('combobox',{name:'Answer 2',exact:true}).selectOption({label:'A · Opening the library'});
+  for(const [number,answer] of [[3,'nine'],[4,'eight'],[5,'library'],[6,'nine'],[7,'books']] as const) await page.getByRole('textbox',{name:'Answer '+number,exact:true}).fill(answer);
   await page.getByRole('button', { name: 'Continue to publish' }).click();
   await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
   await expect(page).toHaveURL(/\/teacher\/exams$/);
@@ -562,6 +567,10 @@ test('teacher authors native Reading formats and guest answers survive reload on
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
+  await page.getByRole('button',{name:'Submit exam',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Automatic score'})).toBeVisible();
+  await expect(page.getByText('7 / 7',{exact:true})).toBeVisible();
 });
 test('Speaking Part 2 guest session prepares for 60 seconds and stops recording at 120', async ({
   page,
