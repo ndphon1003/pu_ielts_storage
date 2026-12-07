@@ -59,3 +59,7 @@ GitHub Actions runs these checks against MongoDB 7 and Chromium using the commit
 Set RUN_DB_TESTS=1 for MongoDB integration tests. Use a separate test MongoDB instance; tests create and remove their own randomly named test database.
 
 For Render Free use a private Cloudflare R2 bucket: set MEDIA_STORAGE=r2 and R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY. Never enable public bucket access. The API issues short-lived scoped media tickets and checks learner ownership. To move existing uploads, configure R2 locally and run npm run media:migrate; originals are retained. R2 deployment has not yet been verified with real credentials. Review the current CI checks and verify your storage configuration before deploying. See [migration status](docs/nextjs-migration.md) and [IELTS question formats](docs/question-formats.md).
+
+### Website theme
+
+Teacher Workspace → Theme settings allows Basic, Christmas or Halloween. The site-wide selection is saved in a singleton `SITE_SETTINGS` record in the existing `common` collection (created on first change). The public read API returns only the theme; the write API requires teacher authentication. Existing open pages refresh the theme on focus/visibility and every 30 seconds while visible. The Basic theme is the fallback for new databases; failed reads do not interrupt exam work. Seasonal styles preserve question and scoring semantics. No migration, new environment variables, or separate collection required.

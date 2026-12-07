@@ -63,7 +63,7 @@ export default function TeacherProvider({ children }) {
   };
   const signOut = () => { clearTeacherToken(); window.location.replace('/login'); };
   if (!data) return <main className="public-home"><section className="card">{error ? <><p role="alert">{error}</p><button className="btn" onClick={() => window.location.reload()}>Retry</button></> : <p role="status">Loading your workspace…</p>}</section></main>;
-  const links = [['/teacher/dashboard','Overview','dashboard'], ['/teacher/exams','Practice exams','exams'], ['/teacher/attempts','Learner sessions','attempts']];
+  const links = [['/teacher/dashboard','Overview','dashboard'], ['/teacher/exams','Practice exams','exams'], ['/teacher/attempts','Learner sessions','attempts'], ['/teacher/settings','Theme settings','sparkles']];
   const pending = data.attempts.filter(a => a.status === 'SUBMITTED').length;
   return <TeacherContext.Provider value={{ ...data, refresh, perform, setNotice, confirm: setConfirmation }}>
     <div className="app-shell">
@@ -72,7 +72,7 @@ export default function TeacherProvider({ children }) {
         <a className="brand" href="/teacher/dashboard"><span className="brand-mark"><Icon name="cap"/></span><span>IELTS <b>Practice</b><small>YOUR TEACHING WORKSPACE</small></span></a>
         <span className="nav-caption">YOUR WORKSPACE</span>
         <nav aria-label="Main navigation">{links.map(([href,label,icon]) => {const active=pathname===href||pathname.startsWith(href+'/');return <a key={href} href={href} className={active?'active':undefined} aria-current={active?'page':undefined} onClick={()=>setMenu(false)}><Icon name={icon}/>{label}{icon==='attempts'&&pending>0&&<span className="nav-count" aria-hidden="true">{pending}</span>}</a>;})}</nav>
-        <div className="sidebar-bottom"><div className="sidebar-note"><span className="note-spark"><Icon name="sparkles"/></span><strong>Make practice personal.</strong><p>Create an exam. Export a private link. Review each learner session.</p></div><button className="sidebar-signout" onClick={signOut}><Icon name="logout"/>Sign out</button></div>
+        <div className="sidebar-bottom"><div className="christmas-sidebar-art" aria-hidden="true"/><div className="sidebar-note"><span className="note-spark"><Icon name="sparkles"/></span><strong>Make practice personal.</strong><p>Create an exam. Export a private link. Review each learner session.</p></div><button className="sidebar-signout" onClick={signOut}><Icon name="logout"/>Sign out</button></div>
       </aside>
       <div className="app-main">
         <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><span className="breadcrumb">Teacher workspace <Icon name="chevron"/><strong>{links.find(([href])=>pathname===href||pathname.startsWith(href+'/'))?.[1]||'Overview'}</strong></span></div><div className="topbar-right"><span className="today">{new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span className="profile-group"><span className="avatar small" aria-hidden="true">{(data.user.fullName||data.user.username||"T").trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join("")}</span><span className="profile-label"><strong>{data.user.fullName}</strong><small>{data.user.username}</small></span></span></div></header>
