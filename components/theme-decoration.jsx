@@ -8,10 +8,12 @@ export function ThemeIllustration({placement='auth'}){
 }
 export function ThemeSidebarArt(){return <div className="theme-sidebar-art" aria-hidden="true"/>;}
 // Result chrome is a shared slot; the ordinary layout has no decorative wrapper.
-export function ThemeResultHeader({children,decorated=true}){
- return <header className={'theme-result-header'+(decorated?' theme-result-header-decorated':'')}>
-  {decorated&&<div className="theme-result-art" aria-hidden="true"/>}
-  <div className="theme-result-copy">{children}</div>
+export function ThemeResultHeader({children,navigation,decorated=true}){
+ const {theme}=useSiteTheme(),t=resolveTheme(theme);
+ const art=decorated&&t.layout==='illustrated'&&t.assets.hero;
+ return <header className={'theme-result-header'+(decorated?' theme-result-header-decorated':'')+(art?' has-art':'')}>
+  <div className="theme-result-copy">{navigation}{children}</div>
+  {art&&<img className="theme-result-art" src={art} alt="" aria-hidden="true"/>}
  </header>;
 }
 export function ThemeBanner(){
