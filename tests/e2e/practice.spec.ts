@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import type { Attempt, Exam } from '../../lib/practice-types';
 import { emptyAnswers, emptyGrading } from '../../lib/exam-model.mjs';
 import { emptyExam, enableSkill } from '../../lib/exam-editor-model.mjs';
+import { gradeAutomatically, validateAnswerKey } from '../../server/src/services/auto-grading';
 
 function fixtureExam(skill: 'reading' | 'writing' | 'speaking' | 'listening', n: number) {
   const exam = emptyExam();
@@ -54,10 +55,11 @@ test.beforeEach(async ({ page }) => {
     const link = [...links.values()].find((link) => link.accessToken === bearer);
     const guest = link && attempts.find((a) => a._id === link.id && !a.revokedAt);
     const fail = (status: number, error: string) => route.fulfill({ status, json: { error } });
-    const visible = (attempt: Attempt) => ({
-      ...attempt,
-      grading: isTeacher || attempt.grading.releasedAt ? attempt.grading : emptyGrading(),
-    });
+    const visible = (attempt: Attempt) => {
+      const result = { ...attempt, grading: isTeacher || attempt.grading.releasedAt ? attempt.grading : emptyGrading() };
+      if (!['SUBMITTED','GRADED'].includes(result.status)) delete result.autoResult;
+      return result;
+    };
     if (path === '/auth/login') {
       const body = request.postDataJSON();
       return body.login === 'owner' && body.password === 'preview-password'
@@ -153,7 +155,11 @@ test.beforeEach(async ({ page }) => {
     if (examMatch) {
       const exam = exams.find((e) => e._id === examMatch[1]);
       if (!exam || (!isTeacher && guest?.examId !== exam._id)) return fail(404, 'Exam not found');
-      if (method === 'GET') return route.fulfill({ json: { exam } });
+      if (method === 'GET') {
+        const visibleExam = { ...exam };
+        if (!isTeacher) delete visibleExam.answerKey;
+        return route.fulfill({ json: { exam: visibleExam } });
+      }
       if (!isTeacher) return fail(403, 'Teacher access required');
       if (method === 'DELETE') {
         if (attempts.some((a) => a.examId === exam._id))
@@ -199,6 +205,13 @@ test.beforeEach(async ({ page }) => {
         if (action === 'submit') {
           attempt.status = 'SUBMITTED';
           attempt.submittedAt = new Date().toISOString();
+          const exam = exams.find(e => e._id === attempt.examId);
+          if (exam?.answerKey && Object.keys(exam.answerKey).length) {
+            const key = validateAnswerKey(exam, exam.answerKey, true);
+            const { skills, points, feedback } = gradeAutomatically(exam, key, body.answers);
+            attempt.autoResult = { skills, points };
+            attempt.grading.questionFeedback = feedback;
+          }
         }
       }
       return route.fulfill({ json: { attempt: visible(attempt) } });
