@@ -946,6 +946,23 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await expect(page.locator('.focus-header')).toHaveCSS('background-image',/header\.svg/);
  await expect(page.locator('.focus-sidebar .theme-sidebar-art')).toBeVisible();
  await expect(page.locator('.focus-sidebar .theme-sidebar-art')).toHaveCSS('background-image',/sidebar\.svg/);
+ // The learner and teacher use the same edge-to-edge scene, not a contained image.
+ const learnerArt=page.locator('.focus-sidebar .theme-sidebar-art');
+ await expect(learnerArt).toHaveCSS('position','absolute');
+ await expect(learnerArt).toHaveCSS('background-size','100% 100%');
+ await expect(learnerArt).toHaveCSS('pointer-events','none');
+ const expectFullBleed=async()=>{
+  const sidebar=await page.locator('.focus-sidebar').boundingBox();
+  const art=await learnerArt.boundingBox();
+  const progress=await page.locator('.focus-sidebar .workspace-progress').boundingBox();
+  expect(sidebar).not.toBeNull();expect(art).not.toBeNull();expect(progress).not.toBeNull();
+  expect(Math.abs(art!.x-sidebar!.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(art!.width-sidebar!.width)).toBeLessThanOrEqual(2);
+  expect(art!.y+art!.height).toBeGreaterThanOrEqual(progress!.y+progress!.height-1);
+ };
+ await expectFullBleed();
+ await expect(page.getByRole('progressbar',{name:'Your progress'})).toBeVisible();
+ await expect(page.locator('.focus-sidebar .workspace-progress')).toHaveCSS('z-index','1');
  await expect(page.locator('.focus-sidebar .question-navigation button.active')).toHaveCSS('color','rgb(116, 31, 51)');
  await expect(page.locator('.focus-brand')).toHaveCSS('color','rgb(255, 244, 221)');
  await expect(page.locator('.focus-brand')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
@@ -961,6 +978,7 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await page.screenshot({path:'test-results/christmas-learner-workspace-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'Toggle exam navigation'}).click();
  await expect(page.locator('.focus-sidebar.open .theme-sidebar-art')).toBeVisible();
+ await expectFullBleed();
  await page.getByRole('button',{name:'Toggle exam navigation'}).click();
  await page.setViewportSize({width:1440,height:1000});
  await page.getByRole('button',{name:'Submit exam',exact:true}).click();
