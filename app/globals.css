@@ -5234,10 +5234,6 @@ input[type=radio],input[type=checkbox]{width:16px;height:16px;flex-shrink:0}
 .editor-sections>div>button.active{background:#edf4ff;color:var(--primary)}
 @media(max-width:1000px){.editor-sections>div{display:flex;align-items:center;gap:8px}.editor-sections>div>button{padding:8px;width:auto;white-space:nowrap}}
 
-.answer-key-section { margin: 1rem 0; }
-.answer-key-question { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: .5rem 1rem; padding: .65rem 0; border-bottom: 1px solid #e5e7eb; }
-.answer-key-question > p { grid-column: 1/-1; margin: 0; overflow-wrap: anywhere; }
-.answer-key-question select { min-width: 0; max-width: 100%; }
 
 /* Immediate, accessible automatic results; status uses text, icons and colour. */
 .auto-score-overview { margin: 1rem 0; }

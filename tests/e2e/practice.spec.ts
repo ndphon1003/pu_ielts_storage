@@ -477,9 +477,25 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await page.getByRole('button', { name: 'Preview exam', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to answer key' }).click();
   await expect(page.getByRole('heading', {name:'Answer key',exact:true})).toBeVisible();
+  const keyProgress = page.getByRole('progressbar',{name:'Answers completed'});
+  await expect(keyProgress).toHaveAttribute('aria-valuenow','0');
+  await expect(keyProgress).toHaveAttribute('aria-valuemax','7');
+  const keyRow = page.locator('.answer-key-question').first();
+  const keyPrompt = await keyRow.locator('.answer-key-prompt').boundingBox();
+  const keyField = await keyRow.getByRole('combobox',{name:'Answer 1',exact:true}).boundingBox();
+  expect(keyPrompt!.x).toBeLessThan(keyField!.x);
+  expect(Math.abs((keyPrompt!.y+keyPrompt!.height/2)-(keyField!.y+keyField!.height/2))).toBeLessThan(8);
+
   await page.getByRole('combobox',{name:'Answer 1',exact:true}).selectOption({label:'TRUE'});
   await page.getByRole('combobox',{name:'Answer 2',exact:true}).selectOption({label:'A · Opening the library'});
   for(const [number,answer] of [[3,'nine'],[4,'eight'],[5,'library'],[6,'nine'],[7,'books']] as const) await page.getByRole('textbox',{name:'Answer '+number,exact:true}).fill(answer);
+  await expect(keyProgress).toHaveAttribute('aria-valuenow','7');
+  await page.screenshot({path:'test-results/answer-key-desktop.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.getByRole('combobox',{name:'Answer 1',exact:true})).toHaveValue('true');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.screenshot({path:'test-results/answer-key-mobile.png',fullPage:true});
+  await page.setViewportSize({width:1440,height:1000});
   await page.getByRole('button', { name: 'Continue to publish' }).click();
   await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
   await expect(page).toHaveURL(/\/teacher\/exams$/);
