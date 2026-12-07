@@ -1,0 +1,3 @@
+# Re-copy an existing session link
+
+Teacher Workspace → Learner sessions → Copy link returns a stable private invitation URL for that exact attempt, without creating another record or resetting its progress. New invitations use a reproducible signed token; old random tokens remain valid but cannot be reconstructed from their stored hash, so a signed alias points to the existing attempt. Links do not themselves grant access to answers: the original browser's learner credential remains required after claiming. Revocation blocks original and alias links. Unpublishing still blocks unused invitations. No database schema changes. Changing the JWT secret changes regenerated links; stored original invitation hashes remain accepted.

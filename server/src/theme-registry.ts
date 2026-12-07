@@ -149,8 +149,8 @@ export const THEME_DEFINITIONS: ThemeDefinition[] = [
       "asset": "/themes/christmas/snow-particles.svg",
       "tileWidth": 240,
       "tileHeight": 180,
-      "durationSeconds": 24,
-      "opacity": 0.55
+      "durationSeconds": 30,
+      "opacity": 0.32
     }
   },
   {

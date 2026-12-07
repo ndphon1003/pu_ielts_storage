@@ -33,3 +33,15 @@ export function verifyToken(token: string): boolean {
 }
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 export const guestAccessToken = (attemptId: string, clientKey: string) => 'guest.' + sign('session:' + attemptId + ':' + clientKey);
+// Reproducible, domain-separated invitation alias. It is not a learner credential.
+export function sessionInvitationToken(attemptId: string) {
+  return attemptId + '.' + sign('invitation-link:v1:' + attemptId);
+}
+export function verifySessionInvitationToken(token: string): string | null {
+  const match = /^([a-f0-9]{24})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!match) return null;
+  const id = match[1]!;
+  const expected = Buffer.from(sessionInvitationToken(id));
+  const actual = Buffer.from(token);
+  return actual.length === expected.length && timingSafeEqual(actual, expected) ? id : null;
+}

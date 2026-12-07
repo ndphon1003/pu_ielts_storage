@@ -57,6 +57,18 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     const info = await preview.json() as any;
     assert.deepEqual(Object.keys(info.exam).sort(), ['description', 'durationMinutes', 'skills', 'title']);
     assert.equal(info.invitation.claimed, false);
+    const sharePath='/attempts/'+invitation.attempt._id+'/link';
+    assert.equal((await request(sharePath)).status,401);
+    const copied=await (await request(sharePath,'GET',undefined,teacher.accessToken)).json() as any;
+    assert.equal(copied.token,invitation.token);
+    // A legacy random invitation cannot be reversed; its reproducible alias resolves the same record.
+    const legacyToken=randomBytes(32).toString('base64url');
+    await AttemptModel.collection.updateOne({_id:new mongoose.Types.ObjectId(invitation.attempt._id)},{$set:{invitationTokenHash:(await import('../src/core/jwt.js')).hashToken(legacyToken)}});
+    assert.equal((await request('/invitations/'+legacyToken)).status,200);
+    assert.equal((await request('/invitations/'+copied.token)).status,200);
+    const forged=copied.token.slice(0,-2)+(copied.token.endsWith('AA')?'BB':'AA');
+    assert.equal((await request('/invitations/'+forged)).status,404);
+    assert.equal(await AttemptModel.countDocuments(),1);
     const learner = { fullName: 'Minh Nguyen', email: ' Minh@Example.test ', phone: '0901234567', className: 'IELTS A' };
     const clientKey = randomBytes(32).toString('base64url');
     const rivalKey = randomBytes(32).toString('base64url');
@@ -82,6 +94,8 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     assert.equal((await request('/settings/theme','PUT',{theme:'basic'},teacher.accessToken)).status,200);
     assert.deepEqual(await (await request('/settings/theme')).json(),{theme:'basic'});
     assert.equal(session.attempt.learner.email, 'minh@example.test');
+    assert.equal((await request(sharePath,'GET',undefined,session.accessToken)).status,403);
+    assert.equal((await request('/invitations/'+copied.token+'/start','POST',{learner,clientKey:randomBytes(32).toString('base64url')})).status,409);
     assert.equal(JSON.stringify(session).includes('claimKeyHash'), false);
     assert.equal((await request('/attempts', 'GET', undefined, session.accessToken)).status, 403);
     assert.equal((await request('/exams', 'GET', undefined, session.accessToken)).status, 403);
@@ -127,9 +141,18 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     const released = await (await request('/attempts/' + session.attempt._id, 'GET', undefined, session.accessToken)).json() as any;
     assert.equal(released.attempt.grading.skillScores.writing, 7);
     assert.equal(released.attempt.grading.overallFeedback, 'Good work.');
+    const copiedAgain=await (await request(sharePath,'GET',undefined,teacher.accessToken)).json() as any;
+    assert.equal(copiedAgain.token,copied.token);
+    const resume=await request('/invitations/'+copiedAgain.token+'/start','POST',{learner,clientKey:winnerKey});
+    assert.equal(resume.status,200);
+    const resumed=await resume.json() as any;
+    assert.equal(resumed.attempt._id,session.attempt._id);
+    assert.equal(resumed.attempt.status,'GRADED');
+    assert.equal(resumed.attempt.grading.overallFeedback,'Good work.');
     assert.equal((await request('/attempts/' + second.attempt._id + '/revoke', 'POST', {}, teacher.accessToken)).status, 200);
     assert.equal((await request('/attempts/' + second.attempt._id, 'GET', undefined, second.accessToken)).status, 401);
     assert.equal((await request('/invitations/' + secondInvite.token)).status, 404);
+    assert.equal((await request('/attempts/'+second.attempt._id+'/link','GET',undefined,teacher.accessToken)).status,404);
     const all = await (await request('/attempts', 'GET', undefined, teacher.accessToken)).json() as any;
     assert.equal(all.attempts.length, 2);
     assert.equal(all.attempts.every((a: any) => !('accessTokenHash' in a) && !('studentId' in a)), true);

@@ -1,23 +1,29 @@
-import { randomBytes } from 'node:crypto';
 import { Router } from '../native-router.js';
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, Types } from 'mongoose';
 import { requireAuth, requireTeacher } from '../middleware/auth.js';
 import { ExamModel } from '../../models/exam.model.js';
 import { AttemptModel } from '../../models/attempt.model.js';
-import { guestAccessToken, hashToken } from '../../core/jwt.js';
+import { guestAccessToken, hashToken, sessionInvitationToken, verifySessionInvitationToken } from '../../core/jwt.js';
 import { serializeAttempt } from '../../services/attempt.service.js';
 
 export const invitationRouter = Router();
-const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+const clientKeyPattern = /^[A-Za-z0-9_-]{43}$/;
+const invitationPattern = /^(?:[A-Za-z0-9_-]{43}|[a-f0-9]{24}\.[A-Za-z0-9_-]{43})$/;
+function invitationFilter(token: string) {
+  const id = verifySessionInvitationToken(token);
+  // Original links remain valid, including legacy random links and links issued before key rotation.
+  return id ? { $or: [{ _id: id }, { invitationTokenHash: hashToken(token) }] } : { invitationTokenHash: hashToken(token) };
+}
 invitationRouter.use(['/invitations', '/exams/:id/invitations'], (_request, response, next) => { response.setHeader('Cache-Control', 'no-store'); next(); });
 
 invitationRouter.post('/exams/:id/invitations', requireAuth, requireTeacher, async (request, response) => {
   if (!isValidObjectId(request.params.id)) { response.status(400).json({ error: 'Invalid exam ID' }); return; }
   const exam = await ExamModel.findOne({ _id: request.params.id, status: 'PUBLISHED' });
   if (!exam) { response.status(409).json({ error: 'Publish this exam before exporting a link' }); return; }
-  const token = randomBytes(32).toString('base64url');
+  const id = new Types.ObjectId();
+  const token = sessionInvitationToken(id.toHexString());
   try {
-    const attempt = await AttemptModel.create({ examId: exam._id, status: 'INVITED', invitationTokenHash: hashToken(token) });
+    const attempt = await AttemptModel.create({ _id: id, examId: exam._id, status: 'INVITED', invitationTokenHash: hashToken(token) });
     // Cover an invitation created concurrently with a cascading exam deletion.
     if (!await ExamModel.exists({ _id: exam._id })) {
       await AttemptModel.deleteOne({ _id: attempt._id });
@@ -29,10 +35,19 @@ invitationRouter.post('/exams/:id/invitations', requireAuth, requireTeacher, asy
     throw error;
   }
 });
+// Teacher-only copy: no new attempt or change to its access credential.
+invitationRouter.get('/attempts/:id/link', requireAuth, requireTeacher, async (request, response) => {
+  if (!isValidObjectId(request.params.id)) { response.status(404).json({ error: 'Session not found' }); return; }
+  const attempt = await AttemptModel.findById(request.params.id);
+  if (!attempt || attempt.revokedAt) { response.status(404).json({ error: 'This session link is unavailable' }); return; }
+  const exam = await ExamModel.findById(attempt.examId);
+  if (!exam || (attempt.status === 'INVITED' && exam.status !== 'PUBLISHED')) { response.status(404).json({ error: 'This exam is currently unavailable' }); return; }
+  response.json({ token: sessionInvitationToken(attempt.id) });
+});
 invitationRouter.get('/invitations/:token', async (request, response) => {
   const token = String(request.params.token);
-  if (!tokenPattern.test(token)) { response.status(404).json({ error: 'Invitation not found' }); return; }
-  const attempt = await AttemptModel.findOne({ invitationTokenHash: hashToken(token) });
+  if (!invitationPattern.test(token)) { response.status(404).json({ error: 'Invitation not found' }); return; }
+  const attempt = await AttemptModel.findOne(invitationFilter(token));
   if (!attempt || attempt.revokedAt) { response.status(404).json({ error: 'This invitation is unavailable' }); return; }
   const exam = await ExamModel.findById(attempt.examId);
   if (!exam || (attempt.status === 'INVITED' && exam.status !== 'PUBLISHED')) { response.status(404).json({ error: 'This exam is currently unavailable' }); return; }
@@ -44,7 +59,7 @@ invitationRouter.get('/invitations/:token', async (request, response) => {
 invitationRouter.post('/invitations/:token/start', async (request, response) => {
   const token = String(request.params.token);
   const body = request.body;
-  if (!tokenPattern.test(token) || !body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['learner', 'clientKey'].includes(key)) || typeof body.clientKey !== 'string' || !tokenPattern.test(body.clientKey)) {
+  if (!invitationPattern.test(token) || !body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['learner', 'clientKey'].includes(key)) || typeof body.clientKey !== 'string' || !clientKeyPattern.test(body.clientKey)) {
     response.status(400).json({ error: 'Valid invitation and session key are required' }); return;
   }
   const learner = body.learner;
@@ -55,7 +70,7 @@ invitationRouter.post('/invitations/:token/start', async (request, response) => 
     (learner.className !== undefined && (typeof learner.className !== 'string' || learner.className.length > 120))) {
     response.status(400).json({ error: 'Enter your full name and a valid email address' }); return;
   }
-  const existing = await AttemptModel.findOne({ invitationTokenHash: hashToken(token), revokedAt: null }).select('+claimKeyHash');
+  const existing = await AttemptModel.findOne({ ...invitationFilter(token), revokedAt: null }).select('+claimKeyHash');
   if (!existing) { response.status(404).json({ error: 'This invitation is unavailable' }); return; }
   const accessToken = guestAccessToken(existing.id, body.clientKey);
   let attempt = existing;
