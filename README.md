@@ -44,6 +44,8 @@ Only for an installation upgrading from the old student-account schema: back up 
 
 The session link is single-use for claiming a session. After the claim, the browser receives a separate session credential. Someone opening an already-claimed invitation in another browser cannot read the learner's answers. Clearing browser storage removes the ability to resume that session; the teacher can still review saved work and export a new invitation. Unpublishing an exam blocks unused invitations while keeping started sessions available. Revoking a session blocks both its invitation and its learner credential.
 
+In Learner sessions, teachers can use **Copy link** for an already-started, non-revoked session. This copies the stable `/session/:id` URL, not the original invitation token (only its hash is stored). The same URL resumes saved work or opens results after submission. It does not create another attempt, reveal credentials, or grant access from another browser. Unstarted invitations cannot be recovered through this action. No schema or API changes are required.
+
 Exam images, Listening media and Speaking recordings use the configured media storage. Local development defaults to `uploads/`; cloud deployment should use private R2 storage. Existing installations: keep `UPLOAD_DIRECTORY=backend/uploads` in the root `.env` if that directory contains your media, or copy all files (including `.owner` sidecars) to `uploads/` before changing the setting. Back up the files and root `.env` before updating. The removed legacy source folders are not required to run Next.js.
 
 ## Validation
