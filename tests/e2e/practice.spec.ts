@@ -45,6 +45,7 @@ test.beforeEach(async ({ page }) => {
   exams.push({ ...fixtureExam('reading', 6), title: 'Timed exercise', durationMinutes:1 });
   let attempts: Attempt[] = [];
   const links = new Map<string, { id: string; key?: string; accessToken?: string }>();
+  let siteTheme='basic';
   let sequence = 10;
   const teacher = { _id: 'teacher', username: 'owner', fullName: 'Test Teacher', role: 'TEACHER' };
   await page.route('**/api/v1/**', async (route) => {
@@ -61,6 +62,12 @@ test.beforeEach(async ({ page }) => {
       if (!['SUBMITTED','GRADED'].includes(result.status)) delete result.autoResult;
       return result;
     };
+    if(path==='/settings/theme'){
+      if(method==='GET')return route.fulfill({json:{theme:siteTheme}});
+      if(!isTeacher)return fail(403,'Teacher access required');
+      const body=request.postDataJSON();if(!['basic','christmas','halloween'].includes(body.theme))return fail(400,'Choose a supported theme');
+      siteTheme=body.theme;return route.fulfill({json:{theme:siteTheme}});
+    }
     if (path === '/auth/login') {
       const body = request.postDataJSON();
       return body.login === 'owner' && body.password === 'preview-password'
@@ -799,4 +806,22 @@ test('teacher can remove, undo and add a missing passage without losing other co
  await page.getByRole('button',{name:'Passage 1',exact:true}).click();
  await expect(page.getByLabel('Passage title',{exact:true})).toHaveValue('Keep edited');
  await expect(page.getByRole('button',{name:'Add passage 2',exact:true})).toHaveCount(0);
+});
+
+test('teacher applies global theme and it persists across teacher and learner routes',async({page})=>{
+ await teacherLogin(page);await page.getByRole('link',{name:'Theme settings',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Website theme',exact:true})).toBeVisible();
+ await page.getByRole('radio',{name:/Christmas/}).check();
+ await expect(page.locator('html')).toHaveAttribute('data-site-theme','basic');
+ await page.getByRole('button',{name:'Apply theme',exact:true}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+ await page.screenshot({path:'test-results/theme-christmas.png',fullPage:true});
+ await page.reload();await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
+ await page.getByRole('radio',{name:/Halloween/}).check();await page.getByRole('button',{name:'Apply theme',exact:true}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
+ const link=await exportLink(page,'Reading practice');await enterGuest(page,link);
+ await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.goto('/');await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');
 });

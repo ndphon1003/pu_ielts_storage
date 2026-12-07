@@ -6,12 +6,13 @@ import { authRouter } from './api/routes/auth.js';
 import { examRouter } from './api/routes/exams.js';
 import { mediaRouter } from './api/routes/media.js';
 import { attemptRouter } from './api/routes/attempts.js';
+import { siteSettingsRouter } from './api/routes/site-settings.js';
 import { invitationRouter } from './api/routes/invitations.js';
 import { settings } from './core/config.js';
 import { dispatch, jsonError } from './api/native-router.js';
 import { readMedia } from './api/media-read.js';
 
-const routers=[healthRouter,authRouter,examRouter,mediaRouter,attemptRouter,invitationRouter];
+const routers=[healthRouter,authRouter,examRouter,mediaRouter,attemptRouter,invitationRouter,siteSettingsRouter];
 export async function handleApi(request: Request): Promise<Response> {
   const pathname = new URL(request.url).pathname;
   if (!pathname.startsWith(settings.apiV1Prefix+'/')) return jsonError(404,'Not found');

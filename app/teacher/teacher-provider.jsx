@@ -63,7 +63,7 @@ export default function TeacherProvider({ children }) {
   };
   const signOut = () => { clearTeacherToken(); window.location.replace('/login'); };
   if (!data) return <main className="public-home"><section className="card">{error ? <><p role="alert">{error}</p><button className="btn" onClick={() => window.location.reload()}>Retry</button></> : <p role="status">Loading your workspace…</p>}</section></main>;
-  const links = [['/teacher/dashboard','Overview','dashboard'], ['/teacher/exams','Practice exams','exams'], ['/teacher/attempts','Learner sessions','attempts']];
+  const links = [['/teacher/dashboard','Overview','dashboard'], ['/teacher/exams','Practice exams','exams'], ['/teacher/attempts','Learner sessions','attempts'], ['/teacher/settings','Theme settings','sparkles']];
   const pending = data.attempts.filter(a => a.status === 'SUBMITTED').length;
   return <TeacherContext.Provider value={{ ...data, refresh, perform, setNotice, confirm: setConfirmation }}>
     <div className="app-shell">

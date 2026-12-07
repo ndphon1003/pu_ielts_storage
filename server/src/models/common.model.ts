@@ -81,8 +81,8 @@ export const commonSchema = new Schema({
 
 commonSchema.index({ type: 1, code: 1, version: 1 }, { unique: true });
 commonSchema.pre('validate', function () {
-  if (!['EXAM_FORMAT', 'QUESTION_FORMAT'].includes(String(this.get('type')))) {
-    this.invalidate('type', 'Use ExamFormatModel or QuestionFormatModel');
+  if (!['EXAM_FORMAT', 'QUESTION_FORMAT', 'SITE_SETTINGS'].includes(String(this.get('type')))) {
+    this.invalidate('type', 'Use a registered Common discriminator');
   }
 });
 commonSchema.pre('save', function () {
@@ -119,3 +119,8 @@ export const QuestionFormatModel = CommonModel.discriminator('QuestionFormat', n
 
 export type ExamFormatConfig = InferSchemaType<typeof examFormatConfigSchema>;
 export type QuestionFormatConfig = InferSchemaType<typeof questionFormatConfigSchema>;
+
+// Mutable singleton settings are separate from immutable IELTS format configurations.
+export const SiteSettingsModel = CommonModel.discriminator('SiteSettings', new Schema({
+  theme: { type: String, enum: ['basic', 'christmas', 'halloween'], required: true, default: 'basic' },
+}), 'SITE_SETTINGS');

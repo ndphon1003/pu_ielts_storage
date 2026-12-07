@@ -34,6 +34,15 @@ test('environment teacher and isolated guest sessions work over HTTP without use
     assert.equal((await request('/auth/register', 'POST', {}, teacher.accessToken)).status, 404);
     assert.equal((await request('/auth/students', 'GET', undefined, teacher.accessToken)).status, 404);
     assert.equal((await request('/exams')).status, 401);
+    const defaultTheme=await request('/settings/theme');
+    assert.equal(defaultTheme.status,200);
+    assert.deepEqual(await defaultTheme.json(),{theme:'basic'});
+    assert.equal((await request('/settings/theme','PUT',{theme:'christmas'})).status,401);
+    assert.equal((await request('/settings/theme','PUT',{theme:'unknown'},teacher.accessToken)).status,400);
+    assert.equal((await request('/settings/theme','PUT',{theme:'christmas'},teacher.accessToken)).status,200);
+    assert.deepEqual(await (await request('/settings/theme')).json(),{theme:'christmas'});
+    assert.equal((await request('/settings/theme','PUT',{theme:'halloween'},teacher.accessToken)).status,200);
+    assert.deepEqual(await (await request('/settings/theme')).json(),{theme:'halloween'});
     const payload = { title: 'Invitation exam', status: 'PUBLISHED', cover: 'writing', writing: { task1: { _id: 'w1', content: { text: 'Describe the chart.' } }, task2: null } };
     const created = await request('/exams', 'POST', payload, teacher.accessToken);
     assert.equal(created.status, 201);
@@ -68,6 +77,10 @@ test('environment teacher and isolated guest sessions work over HTTP without use
       assert.equal(retry.status, 200);
       assert.equal((await retry.json() as any).accessToken, session.accessToken);
     }
+    assert.equal((await request('/settings/theme','PUT',{theme:'basic'},session.accessToken)).status,403);
+    assert.deepEqual(await (await request('/settings/theme','GET',undefined,session.accessToken)).json(),{theme:'halloween'});
+    assert.equal((await request('/settings/theme','PUT',{theme:'basic'},teacher.accessToken)).status,200);
+    assert.deepEqual(await (await request('/settings/theme')).json(),{theme:'basic'});
     assert.equal(session.attempt.learner.email, 'minh@example.test');
     assert.equal(JSON.stringify(session).includes('claimKeyHash'), false);
     assert.equal((await request('/attempts', 'GET', undefined, session.accessToken)).status, 403);
