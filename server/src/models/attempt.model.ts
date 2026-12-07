@@ -46,6 +46,7 @@ export const attemptSchema = new Schema({
     writing: answerMap(),
     speaking: answerMap(),
   },
+  autoResult: { type: Schema.Types.Mixed, default: undefined },
   grading: {
     questionFeedback: { type: Map, of: feedbackSchema, default: () => new Map() },
     skillScores: {

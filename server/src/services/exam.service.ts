@@ -168,7 +168,7 @@ export async function parseExamPayload(value: unknown) {
   return { title, description: string(input.description ?? '', 'description', 20_000), cover, status, listening, reading, writing, speaking };
 }
 
-export async function serializeExams(documents: unknown[]) {
+export async function serializeExams(documents: unknown[], includeAnswerKey = false) {
   const docs = documents as Array<{ toObject(): JsonObject }>;
   const plain = docs.map(document => document.toObject());
   const formatIds = [...new Set(plain.flatMap(exam => {
@@ -190,6 +190,7 @@ export async function serializeExams(documents: unknown[]) {
       questions: group.questions.map(question => ({ ...question, type })) };
   });
   return plain.map(exam => {
+    if (!includeAnswerKey) delete exam.answerKey;
     const listening = exam.listening as { mediaMode?: string; audioUrls?: string[]; parts?: Array<JsonObject & { questionGroups: unknown[] }> } | null;
     const reading = exam.reading as { passages?: Array<JsonObject & { questionGroups: unknown[] }> } | null;
     return { ...exam, _id: String(exam._id), createdAt: exam.createdAt instanceof Date ? exam.createdAt.toISOString() : exam.createdAt,
