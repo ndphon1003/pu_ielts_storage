@@ -477,3 +477,83 @@ html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(input
 html[data-theme-pending="true"] .theme-particles{display:none}
 @media(max-width:760px){.theme-particles::before{opacity:calc(var(--theme-particle-opacity,0) * .65)}.topbar>.theme-particles{display:none}}
 @media(prefers-reduced-motion:reduce){.theme-particles{display:none}.theme-particles::before{animation:none}}
+
+/* Learner chrome uses the same inherited artwork and palette as teacher chrome.
+   Keep actual passages, inputs, highlight marks and grading states undecorated. */
+.theme-exam-sidebar-footer{margin-top:auto;min-width:0}
+.theme-result-header,.theme-result-copy{display:contents}
+.theme-result-art,.theme-result-header>.theme-particles{display:none}
+.theme-result-copy>h1{margin:12px 0}
+.theme-result-copy>p{margin-bottom:8px}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header{
+ background:var(--theme-header-overlay),var(--theme-header-art) right bottom/auto 100% no-repeat,var(--theme-header-background);
+ color:var(--theme-header-text);box-shadow:none;border-bottom:2px solid var(--theme-accent);
+ padding-top:10px;isolation:isolate
+}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header::before,
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar::before{
+ content:"";position:absolute;inset:0 0 auto;height:12px;background:var(--theme-trim-art) left top/36px 12px repeat-x;pointer-events:none;z-index:0
+}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header>div{position:relative;z-index:1}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header :is(.back-link,.focus-brand,.icon-button,.save-status,.exam-tab-count:not(.has-switches),strong){color:var(--theme-header-text)}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header .focus-brand{background:transparent}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header .focus-divider{background:var(--theme-accent);opacity:.65}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header .save-status .ui-icon{color:var(--theme-header-text)}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header .exam-tab-count.has-switches{background:#fffbeb;color:#92400e;border-radius:6px;padding:4px 6px}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-header .icon-button:hover{background:#ffffff18}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar{
+ background:var(--theme-sidebar-background);border-right:1px solid var(--theme-accent);
+ color:var(--theme-sidebar-text);isolation:isolate
+}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .nav-caption{color:var(--theme-sidebar-heading)}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .workspace-skill{color:var(--theme-sidebar-text)}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .workspace-skill .ui-icon{color:inherit}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .question-navigation button:not(.active){color:var(--theme-sidebar-text)}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .question-navigation button:not(.active):hover{background:#ffffff16}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .question-navigation button.active{background:var(--theme-sidebar-active-bg);color:var(--theme-sidebar-active-ink);box-shadow:0 2px 8px var(--theme-sidebar-active-shadow)}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-exam-sidebar-footer{position:relative;isolation:isolate;flex-shrink:0}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-sidebar-art{
+ position:relative;width:calc(100% + 36px);height:clamp(95px,22vh,195px);margin:8px -18px 0;
+ background:var(--theme-sidebar-art) center bottom/contain no-repeat;pointer-events:none
+}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .workspace-progress{position:relative;margin-top:0;padding-top:8px;padding-bottom:12px}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .workspace-progress :is(strong,p,div:first-child){color:var(--theme-sidebar-text)}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .mini-bar{background:#ffffff25}
+html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .mini-bar>span{background:var(--theme-accent)}
+html[data-site-theme]:not([data-site-theme="basic"]) .workspace-main .question-number{background:var(--theme-tint);color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) .workspace-main .workspace-heading h1 .muted{color:var(--theme-accent)}
+html[data-site-theme]:not([data-site-theme="basic"]) .workspace-main :is(.passage-text,.formatted-instructions){color:var(--theme-body-copy)}
+html[data-site-theme]:not([data-site-theme="basic"]) .workspace-main .question .choice-options .choice:not(.selected){color:var(--ink);border-color:var(--line)}
+html[data-theme-layout="illustrated"] .review-page .theme-result-header-decorated{
+ display:grid;grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate;overflow:hidden;
+ border:1px solid var(--theme-accent);border-radius:13px;margin:4px 0 18px;padding:26px clamp(18px,3vw,34px) 22px;
+ background:var(--theme-banner-background);color:var(--theme-banner-text)
+}
+html[data-theme-layout="illustrated"] .theme-result-header-decorated::before{
+ content:"";position:absolute;inset:0 0 auto;height:15px;background:var(--theme-trim-art) left top/45px 15px repeat-x;pointer-events:none;z-index:2
+}
+html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-copy{
+ display:block;position:relative;z-index:1;min-width:0;width:min(100%,560px)
+}
+html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-art{
+ display:var(--theme-study-display,none);position:absolute;inset:15px 0 0 44%;background:var(--theme-hero-art) right center/contain no-repeat;
+ mask-image:linear-gradient(90deg,transparent,#000 18%);pointer-events:none
+}
+html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-particles{display:var(--theme-particle-display,none)}
+html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-greeting{color:var(--theme-banner-accent);margin:0 0 8px}
+html[data-theme-layout="illustrated"] .theme-result-header-decorated h1{
+ color:var(--theme-banner-text);font-family:var(--theme-heading-font);font-size:clamp(26px,3vw,38px);line-height:1.2;margin:0 0 7px;overflow-wrap:anywhere
+}
+html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-copy>p{color:var(--theme-banner-muted);margin:0 0 10px;overflow-wrap:anywhere}
+html[data-theme-layout="illustrated"] .review-page .auto-score-overview{border-top:3px solid var(--theme-accent)}
+html[data-theme-layout="illustrated"] .review-page .auto-score-card{border-color:var(--line);color:var(--ink)}
+html[data-theme-layout="illustrated"] .review-page .auto-score-card.active{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+html[data-theme-layout="illustrated"] .review-page .student-info{border-top:3px solid var(--theme-accent)}
+@media(max-height:680px){html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-sidebar-art{height:95px}}
+@media(max-width:760px){
+ html[data-theme-layout="illustrated"] body .focus-layout .focus-header{padding-top:8px;background-size:auto,auto 100%,auto}
+ html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-sidebar-art{height:clamp(90px,18vh,150px)}
+ html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-copy{width:100%}
+ html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-art{position:relative;inset:auto;grid-row:2;height:clamp(70px,24vw,130px);margin:10px -4px -6px;background-position:center;mask-image:none}
+}
+@media(prefers-reduced-motion:reduce){html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-particles{display:none}}

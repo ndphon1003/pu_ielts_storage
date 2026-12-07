@@ -1,7 +1,7 @@
 'use client';
 import Icon from './ui-icon';
 import ThemedLoading from './themed-loading';
-import {ThemeResultGreeting} from './theme-decoration';
+import {ThemeResultGreeting,ThemeResultHeader} from './theme-decoration';
 import AutomaticAnswerResult from './automatic-answer-result';
 import {useState,useEffect,useRef} from 'react';
 import {request,teacherToken} from '../lib/client-api.mjs';
@@ -31,7 +31,7 @@ export default function Review({id,teacher=false}){
  async function save(publish){if(saving)return;setConfirmation(null);setError('');if(skills.some(s=>grading.skillScores[s]!=null&&(!Number.isFinite(grading.skillScores[s])||grading.skillScores[s]<0||grading.skillScores[s]>9||!Number.isInteger(grading.skillScores[s]*2)))){setError('Band scores must be 0–9 in steps of 0.5.');return;}if(publish&&skills.some(s=>grading.skillScores[s]==null)){setError('Add a band score for each skill before publishing.');return;}
  setSaving(true);try{const result=await request('/attempts/'+encodeURIComponent(id)+'/grading',{method:'PUT',token:token.current,body:{grading,publish}});setData(prev=>({...prev,attempt:result.attempt}));setGrading(structuredClone(result.attempt.grading));setDirty(false);setNotice(publish?'Results published. Your student can now view your feedback.':'Grading saved. It is not visible to the student yet.');}catch(cause){setError(cause.message);}finally{setSaving(false);}}
  const number=e=>e.target.value===''?null:Number(e.target.value);
- return <MediaTokenContext.Provider value={token.current}><main className="review-page" id={teacher?undefined:'main-content'}><a className="back-link" href={teacher?'/teacher/attempts':'/'}><Icon name="back"/>Back to {teacher?'learner sessions':'home'}</a><ThemeResultGreeting/><h1>{teacher?'Review & feedback':released?'Your results & feedback':attempt.autoResult?'Your results':'Your submission'}.</h1><p>{exam.title}</p><Status value={attempt.status}/>
+ return <MediaTokenContext.Provider value={token.current}><main className="review-page" id={teacher?undefined:'main-content'}><a className="back-link" href={teacher?'/teacher/attempts':'/'}><Icon name="back"/>Back to {teacher?'learner sessions':'home'}</a><ThemeResultHeader decorated={!teacher}><ThemeResultGreeting/><h1>{teacher?'Review & feedback':released?'Your results & feedback':attempt.autoResult?'Your results':'Your submission'}.</h1><p>{exam.title}</p><Status value={attempt.status}/></ThemeResultHeader>
  {error&&<p role="alert" className="field-error">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
  {!teacher&&!released&&<section className="card"><h3>You've done your part. Well done!</h3><p>{attempt.autoResult?'Your automatic scores are available below. Your teacher can still share personal feedback here.':'Your teacher will review your answers and share personal feedback here.'}</p></section>}
  {attempt.autoResult&&<section className="card auto-score-overview" aria-label="Automatic results summary"><h2>Automatic results</h2><div className="auto-score-grid">{skills.filter(s=>attempt.autoResult.skills?.[s]).map(s=>{const result=attempt.autoResult.skills[s];return <button type="button" key={s} className={'auto-score-card '+(s===skill?'active':'')} aria-pressed={s===skill} onClick={()=>setSkill(s)}><span>{s[0].toUpperCase()+s.slice(1)}</span><strong>{result.correct} / {result.total}</strong><span className="auto-score-counts"><span>✓ {result.correct} correct</span><span>✗ {result.total-result.correct} incorrect</span></span></button>;})}</div></section>}

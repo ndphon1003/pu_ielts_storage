@@ -7,7 +7,14 @@ import ThemeParticles from './theme-particles';
 export function ThemeIllustration({placement='auth'}){
  return <><img className="default-study-art" src="/images/study-illustration.svg" alt="An inviting study desk with books and a laptop"/><div className={'theme-study-art theme-'+placement+'-art'} aria-hidden="true">{placement==='home'&&<ThemeParticles/>}</div></>;
 }
-export function ThemeSidebarArt(){return <div className="theme-sidebar-art" aria-hidden="true"><ThemeParticles/></div>;}
+export function ThemeSidebarArt({motion=true}={}){return <div className="theme-sidebar-art" aria-hidden="true">{motion&&<ThemeParticles/>}</div>;}
+// Result chrome is a shared slot; the ordinary layout has no decorative wrapper.
+export function ThemeResultHeader({children,decorated=true}){
+ return <header className={'theme-result-header'+(decorated?' theme-result-header-decorated':'')}>
+  {decorated&&<><div className="theme-result-art" aria-hidden="true"/><ThemeParticles/></>}
+  <div className="theme-result-copy">{children}</div>
+ </header>;
+}
 export function ThemeBanner(){
  const {theme}=useSiteTheme(),t=resolveTheme(theme);
  if(!t.banner)return null;
