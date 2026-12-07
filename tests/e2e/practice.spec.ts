@@ -186,6 +186,14 @@ test.beforeEach(async ({ page }) => {
       return isTeacher
         ? route.fulfill({ json: { attempts } })
         : fail(403, 'Teacher access required');
+    const copyMatch=/^\/attempts\/([^/]+)\/link$/.exec(path);
+    if(copyMatch){
+      if(!isTeacher)return fail(403,'Teacher access required');
+      const attempt=attempts.find(a=>a._id===copyMatch[1]&&!a.revokedAt);
+      const entry=attempt&&[...links.entries()].find(([,link])=>link.id===attempt._id);
+      if(!entry)return fail(404,'This session link is unavailable');
+      return route.fulfill({json:{token:entry[0]}});
+    }
     const attemptMatch = /^\/attempts\/([^/]+)(?:\/(progress|submit|grading|revoke))?$/.exec(path);
     if (attemptMatch) {
       if (!isTeacher && !guest) return fail(401, 'Session access expired');
@@ -903,4 +911,27 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:'test-results/christmas-learner-results-mobile.png',fullPage:true});
+});
+
+test('teacher copies existing session link without creating another attempt',async({page})=>{
+ await teacherLogin(page);
+ const url=await exportLink(page,'Reading practice');
+ const id=await enterGuest(page,url);
+ await page.getByRole('textbox',{name:'Answer 1',exact:true}).fill('nine');
+ await page.getByRole('button',{name:'Submit exam',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
+ await expect(page).toHaveURL(new RegExp('/session/'+id+'/results$'));
+ await teacherLogin(page);
+ await page.goto('/teacher/attempts');
+ const row=page.getByRole('row').filter({hasText:'Minh Nguyen'});
+ await expect(row).toHaveCount(1);
+ await row.getByRole('button',{name:'Copy link',exact:true}).click();
+ await expect(page.getByLabel('Session link',{exact:true})).toHaveValue(url);
+ await expect(row).toHaveCount(1);
+ await page.goto(url);
+ await expect(page).toHaveURL(new RegExp('/session/'+id+'/results$'));
+ await page.goto('/');
+ await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
+ await page.goto(url);
+ await expect(page.getByText('This link has already been used.',{exact:false})).toBeVisible();
 });

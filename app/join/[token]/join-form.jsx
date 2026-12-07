@@ -61,7 +61,7 @@ export default function JoinForm({token}) {
       {field('email','Email',{required:true,type:'email',maxLength:254,autoComplete:'email'})}
       {field('phone','Phone (optional)',{type:'tel',maxLength:40,autoComplete:'tel'})}
       {field('className','Class (optional)',{maxLength:120})}
-      <button className="btn login-submit" disabled={!valid||busy} type="submit">{busy?'Starting…':'Start exam'}</button></form></>:<p>This link has already been used. Return to the same browser where you started, or ask your teacher for a new link.</p>}</>}
+      <button className="btn login-submit" disabled={!valid||busy} type="submit">{busy?'Starting…':'Start exam'}</button></form></>:<p>This link has already been used. Return to the same browser where you started to resume your exam or view your results. If its browser storage has been cleared, contact your teacher.</p>}</>}
     {error&&<p role="alert" className="field-error">{error}</p>}
   </>;
 }
