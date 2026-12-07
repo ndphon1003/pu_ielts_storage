@@ -28,7 +28,7 @@ invitationRouter.get('/invitations/:token', async (request, response) => {
   if (!exam || (attempt.status === 'INVITED' && exam.status !== 'PUBLISHED')) { response.status(404).json({ error: 'This exam is currently unavailable' }); return; }
   response.json({
     invitation: { id: attempt.id, claimed: attempt.status !== 'INVITED' },
-    exam: { title: exam.title, description: exam.description, skills: ['listening', 'reading', 'writing', 'speaking'].filter(skill => exam.get(skill) != null) },
+    exam: { title: exam.title, description: exam.description, durationMinutes: exam.durationMinutes, skills: ['listening', 'reading', 'writing', 'speaking'].filter(skill => exam.get(skill) != null) },
   });
 });
 invitationRouter.post('/invitations/:token/start', async (request, response) => {
@@ -51,10 +51,13 @@ invitationRouter.post('/invitations/:token/start', async (request, response) => 
   let attempt = existing;
   let created = false;
   if (existing.status === 'INVITED') {
-    if (!await ExamModel.exists({ _id: existing.examId, status: 'PUBLISHED' })) { response.status(409).json({ error: 'This exam is currently unavailable' }); return; }
+    const exam = await ExamModel.findOne({ _id: existing.examId, status: 'PUBLISHED' });
+    if (!exam) { response.status(409).json({ error: 'This exam is currently unavailable' }); return; }
+    const now = new Date();
+    const deadlineAt = exam.durationMinutes ? new Date(now.getTime() + exam.durationMinutes * 60000) : null;
     const claimed = await AttemptModel.findOneAndUpdate({ _id: existing._id, status: 'INVITED', revokedAt: null }, { $set: {
       learner: { fullName: learner.fullName.trim(), email: learner.email.trim().toLowerCase(), phone: learner.phone?.trim() ?? '', className: learner.className?.trim() ?? '' },
-      startedAt: new Date(), lastSavedAt: new Date(), status: 'IN_PROGRESS', claimKeyHash: hashToken(body.clientKey), accessTokenHash: hashToken(accessToken),
+      startedAt: now, deadlineAt, lastSavedAt: now, status: 'IN_PROGRESS', claimKeyHash: hashToken(body.clientKey), accessTokenHash: hashToken(accessToken),
     }, $inc: { __v: 1 } }, { returnDocument: 'after', runValidators: true });
     if (claimed) { attempt = claimed; created = true; }
     else {

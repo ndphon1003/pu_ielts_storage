@@ -8,11 +8,41 @@ import { gradeAutomatically } from '../../services/auto-grading.js';
 import { verifyNewAudioReferences } from '../media-access.js';
 import type { Request, Response } from '../native-router.js';
 
+type AttemptDocument = InstanceType<typeof AttemptModel>;
+const expired = (attempt: AttemptDocument, now = Date.now()) => attempt.status === 'IN_PROGRESS' && !!attempt.deadlineAt && attempt.deadlineAt.getTime() <= now;
+async function finish(attempt: AttemptDocument, timedOut: boolean, now: Date) {
+  const exam = await ExamModel.findById(attempt.examId).select('+answerKey').orFail();
+  const key = exam.get('answerKey');
+  if (key && Object.keys(key).length) {
+    const answers = attempt.toJSON().answers as unknown as Record<string, Record<string, unknown>>;
+    const {skills, points, feedback} = gradeAutomatically((await serializeExams([exam]))[0], key, answers);
+    attempt.set('autoResult', {skills, points: Object.fromEntries(Object.entries(points))});
+    attempt.set('grading.questionFeedback', new Map(Object.entries(feedback)));
+  }
+  attempt.set({status:'SUBMITTED', timedOut, submittedAt:timedOut ? attempt.deadlineAt : now});
+  if (attempt.deadlineAt && attempt.startedAt) {
+    attempt.elapsedSeconds = Math.max(0, Math.floor((Math.min(now.getTime(), attempt.deadlineAt.getTime()) - attempt.startedAt.getTime()) / 1000));
+  }
+  await attempt.save();
+  return attempt;
+}
+async function finalizeExpired(attempt: AttemptDocument) {
+  if (!expired(attempt)) return attempt;
+  try { return await finish(attempt, true, new Date()); }
+  catch (error) {
+    if (error instanceof Error && error.name === 'VersionError') {
+      const current = await AttemptModel.findById(attempt._id).orFail();
+      if (!expired(current)) return current;
+    }
+    throw error;
+  }
+}
 export const attemptRouter = Router();
 attemptRouter.use('/attempts', (_request, response, next) => { response.setHeader('Cache-Control', 'no-store'); next(); });
 attemptRouter.get('/attempts', requireAuth, requireTeacher, async (_request, response) => {
   const attempts = await AttemptModel.find().sort({ createdAt: -1 });
-  response.json({ attempts: attempts.map(attempt => serializeAttempt(attempt, 'TEACHER')) });
+  const finalized = await Promise.all(attempts.map(finalizeExpired));
+  response.json({ attempts: finalized.map(attempt => serializeAttempt(attempt, 'TEACHER')) });
 });
 async function ownedAttempt(request: Request, response: Response) {
   const id = String(request.params.id);
@@ -22,7 +52,7 @@ async function ownedAttempt(request: Request, response: Response) {
 attemptRouter.get('/attempts/:id', requireAuth, async (request, response) => {
   const attempt = await ownedAttempt(request, response);
   if (!attempt) { response.status(404).json({ error: 'Session not found' }); return; }
-  response.json({ attempt: serializeAttempt(attempt, response.locals.user.role) });
+  response.json({ attempt: serializeAttempt(await finalizeExpired(attempt), response.locals.user.role), serverNow: new Date().toISOString() });
 });
 for (const action of ['progress', 'submit'] as const) {
   const handler = async (request: Request, response: Response) => {
@@ -31,23 +61,19 @@ for (const action of ['progress', 'submit'] as const) {
     if (!attempt) { response.status(404).json({ error: 'Session not found' }); return; }
     if (attempt.status !== 'IN_PROGRESS') { response.status(409).json({ error: 'This session can no longer be edited' }); return; }
     try {
+      const receivedAt = new Date();
+      if (expired(attempt, receivedAt.getTime())) {
+        response.json({ attempt: serializeAttempt(await finalizeExpired(attempt), 'GUEST'), serverNow: new Date().toISOString() }); return;
+      }
       const input = parseAttemptUpdate(request.body);
       await verifyNewAudioReferences(input.answers, attempt);
-      attempt.set({ answers: input.answers, elapsedSeconds: input.elapsedSeconds,
-        ...(action === 'submit' ? { status: 'SUBMITTED', submittedAt: new Date() } : {}),
-      });
-      if (action === 'submit') {
-        const exam = await ExamModel.findById(attempt.examId).select('+answerKey').orFail();
-        const key = exam.get('answerKey');
-        if (key && Object.keys(key).length) {
-          const {skills, points, feedback} = gradeAutomatically((await serializeExams([exam]))[0], key, input.answers);
-          // Mongoose Map cannot cast a null-prototype dictionary; use an actual Map.
-          attempt.set('autoResult', {skills, points: Object.fromEntries(Object.entries(points))});
-          attempt.set('grading.questionFeedback', new Map(Object.entries(feedback)));
-        }
-      }
-      await attempt.save();
-      response.json({ attempt: serializeAttempt(attempt, 'GUEST') });
+      const elapsedSeconds = attempt.deadlineAt && attempt.startedAt
+        ? Math.max(0, Math.floor((receivedAt.getTime() - attempt.startedAt.getTime()) / 1000))
+        : Math.max(attempt.elapsedSeconds ?? 0, input.elapsedSeconds);
+      attempt.set({ answers: input.answers, elapsedSeconds, tabSwitchCount: Math.max(attempt.tabSwitchCount ?? 0, input.tabSwitchCount ?? 0) });
+      if (action === 'submit') await finish(attempt, false, receivedAt);
+      else await attempt.save();
+      response.json({ attempt: serializeAttempt(attempt, 'GUEST'), serverNow: new Date().toISOString() });
     } catch (error) { sendInputError(response, error); }
   };
   if (action === 'progress') attemptRouter.put('/attempts/:id/progress', requireAuth, handler);
@@ -61,8 +87,9 @@ attemptRouter.post('/attempts/:id/revoke', requireAuth, requireTeacher, async (r
   response.json({ attempt: serializeAttempt(attempt, 'TEACHER') });
 });
 attemptRouter.put('/attempts/:id/grading', requireAuth, requireTeacher, async (request, response) => {
-  const attempt = await ownedAttempt(request, response);
+  let attempt = await ownedAttempt(request, response);
   if (!attempt) { response.status(404).json({ error: 'Session not found' }); return; }
+  attempt = await finalizeExpired(attempt);
   if (!['SUBMITTED', 'GRADED'].includes(attempt.status)) { response.status(409).json({ error: 'Only submitted sessions can be graded' }); return; }
   const publish = request.body?.publish === true;
   if (!publish && attempt.grading?.releasedAt) { response.status(409).json({ error: 'Use Publish result to update released feedback' }); return; }

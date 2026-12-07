@@ -116,6 +116,8 @@ export async function parseExamPayload(value: unknown) {
   if (!covers.has(coverValue)) throw new Error('cover is invalid');
   const cover = coverValue as 'mountains' | 'forest' | 'writing' | 'speaking' | 'listening';
 
+  const durationMinutes = input.durationMinutes == null ? null : input.durationMinutes;
+  if (durationMinutes !== null && (typeof durationMinutes !== 'number' || !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600)) throw new Error('Time limit must be 1–600 whole minutes');
   const listeningInput = input.listening == null ? null : object(input.listening, 'listening');
   const readingInput = input.reading == null ? null : object(input.reading, 'reading');
   const writingInput = input.writing == null ? null : object(input.writing, 'writing');
@@ -165,7 +167,7 @@ export async function parseExamPayload(value: unknown) {
       for (const group of section.questionGroups) assertQuestionLayout(group);
     }
   }
-  return { title, description: string(input.description ?? '', 'description', 20_000), cover, status, listening, reading, writing, speaking };
+  return { title, description: string(input.description ?? '', 'description', 20_000), cover, status, durationMinutes, listening, reading, writing, speaking };
 }
 
 export async function serializeExams(documents: unknown[], includeAnswerKey = false) {
