@@ -351,7 +351,7 @@ td small {font-size:12px}
 .reading-split>.workspace-questions {min-width:0;max-width:100%;overflow-wrap:anywhere}
 .reading-divider {
   position:sticky;top:90px;display:flex;justify-content:center;align-items:center;
-  align-self:start;width:24px;height:max(120px,calc(100dvh - 184px));
+  align-self:stretch;width:24px;min-height:120px;height:auto;max-height:max(120px,calc(100dvh - 184px));
   cursor:col-resize;touch-action:none;user-select:none;z-index:2;outline:none;
 }
 .reading-divider-track {position:absolute;top:0;bottom:0;left:50%;width:1px;background:#d9e4f2;transform:translateX(-50%)}

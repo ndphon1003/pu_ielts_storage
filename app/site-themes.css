@@ -1,23 +1,27 @@
-/* Site-wide seasonal palettes. Basic leaves the existing UI untouched. */
+/* Site-wide seasonal palettes. Basic leaves the existing UI untouched.
+ * Use :where() for heterogeneous groups; do not let a complex selector
+ * raise the specificity of unrelated text/background rules. Semantic states
+ * and explicit seasonal chrome can override these defaults. */
 html[data-site-theme="christmas"] {--primary:#166044;--primary-hover:#104b35;--ink:#223c30;--muted:#536b5d;--line:#dce7dc;--background:#f7f6ef;--surface-soft:#e7f1e8;--sky:#e7f1e8;--focus:#78b79b;--theme-accent:#ac3040;--theme-tint:#e7f1e8;--theme-pattern:#ac304012;--theme-link:#145b41;--theme-strip:linear-gradient(90deg,#166044 0 45%,#ac3040 45% 78%,#d3ad57 78%);}
 html[data-site-theme="halloween"] {--primary:#a64a13;--primary-hover:#83370f;--ink:#3c2a36;--muted:#72594d;--line:#eadccf;--background:#faf5ed;--surface-soft:#fcebd9;--sky:#fcebd9;--focus:#e4a16f;--theme-accent:#704193;--theme-tint:#fcebd9;--theme-pattern:#70419312;--theme-link:#8b3e13;--theme-strip:linear-gradient(90deg,#a64a13 0 48%,#704193 48% 80%,#e5ad63 80%);}
 html[data-site-theme]:not([data-site-theme="basic"]) body,
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.app-shell,.app-main,.public-home,.focus-layout,.auth-form-side,.review-page) {background-color:var(--background);color:var(--ink)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.auth-story,.sidebar-note,.exam-entry-rules,.group-instructions,.prompt-box,.answer-key-section-header,.answer-key-note,.exam-timing-settings,.editor-undo-section) {background:var(--theme-tint);border-color:var(--line);color:var(--ink)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.app-shell,.app-main,.public-home,.focus-layout,.auth-form-side,.review-page) {background-color:var(--background);color:var(--ink)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.auth-story,.sidebar-note,.exam-entry-rules,.group-instructions,.prompt-box,.answer-key-section-header,.answer-key-note,.exam-timing-settings,.editor-undo-section) {background:var(--theme-tint);border-color:var(--line);color:var(--ink)}
 html[data-site-theme]:not([data-site-theme="basic"]) .auth-story {background-image:radial-gradient(var(--theme-pattern) 2px,transparent 2px);background-size:24px 24px}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.sidebar,.topbar,.focus-header,.focus-sidebar,.card) {border-color:var(--line)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.brand-mark,.focus-brand,.login-emblem,.mini-bar>span,.answer-key-progress-track>span,.wizard-steps button.active>span) {background-color:var(--primary)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.sidebar,.topbar,.focus-header,.focus-sidebar,.card) {border-color:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.brand-mark,.login-emblem,.mini-bar>span,.answer-key-progress-track>span,.wizard-steps button.active>span) {background-color:var(--primary)}
 html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-progress.is-complete .answer-key-progress-track>span{background:#218459}
 html[data-site-theme]:not([data-site-theme="basic"]) .btn:not(.btn-secondary):not(.btn-danger) {background:var(--primary);color:white;box-shadow:0 3px 7px #00000012}
 html[data-site-theme]:not([data-site-theme="basic"]) .btn:not(.btn-secondary):not(.btn-danger):hover:not(:disabled) {background:var(--primary-hover)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.sidebar nav a.active,.sidebar nav a:hover,.question-navigation button.active,.question-navigation button:hover,.editor-sections button.active,.exam-status-filter button[aria-pressed="true"],.choice.selected,.reading-workspace .choice.selected,.answer-key-icon,.answer-key-section-icon,.answer-key-number,.editor-restore-section,.theme-option.selected) {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.sidebar nav a.active:before,.question-pagination a.answered) {background:var(--primary)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.back-link,.text-link,.text-button:not(.danger-text),.wizard-steps button.active,.brand b,.title-dot,.auth-story-content h1 span,.public-intro h1 span,.workspace-skill,.theme-current) {color:var(--theme-link)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.eyebrow,.nav-caption,.sidebar nav a:not(.active),.sidebar-signout,.breadcrumb,.editor-field,.field-label,.answer-key-skill,.answer-key-group-label) {color:var(--muted)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.topbar,.focus-header) {box-shadow:inset 0 3px var(--theme-accent)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(.public-intro,.auth-story) {border-top:4px solid var(--theme-accent)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.sidebar nav a.active,.sidebar nav a:hover,.question-navigation button.active,.question-navigation button:hover,.editor-sections button.active,.exam-status-filter button[aria-pressed="true"],.choice.selected,.reading-workspace .choice.selected,.answer-key-icon,.answer-key-section-icon,.answer-key-number,.editor-restore-section,.theme-option.selected) {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .sidebar nav a.active::before {background:var(--primary)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>a.answered {background:var(--theme-tint);color:var(--theme-link);border-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.back-link,.text-link,.text-button:not(.danger-text),.wizard-steps button.active,.brand b,.title-dot,.auth-story-content h1 span,.public-intro h1 span,.workspace-skill,.theme-current) {color:var(--theme-link)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.eyebrow,.nav-caption,.sidebar nav a:not(.active),.sidebar-signout,.breadcrumb,.editor-field,.field-label,.answer-key-skill,.answer-key-group-label) {color:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.topbar,.focus-header) {box-shadow:inset 0 3px var(--theme-accent)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(.public-intro,.auth-story) {border-top:4px solid var(--theme-accent)}
 html[data-site-theme]:not([data-site-theme="basic"]) .theme-settings-panel {border-top:4px solid var(--theme-accent)}
-html[data-site-theme]:not([data-site-theme="basic"]) :is(input,textarea,select):focus {border-color:var(--primary);box-shadow:0 0 0 3px var(--theme-tint)}
+html[data-site-theme]:not([data-site-theme="basic"]) :where(input,textarea,select):focus {border-color:var(--primary);box-shadow:0 0 0 3px var(--theme-tint)}
 html[data-site-theme]:not([data-site-theme="basic"]) input[type=checkbox],html[data-site-theme]:not([data-site-theme="basic"]) input[type=radio] {accent-color:var(--primary)}
 /* Theme selection with miniature previews independent of the current site palette. */
 .theme-settings-panel{padding:clamp(18px,3vw,32px)}
@@ -118,3 +122,276 @@ html[data-site-theme="christmas"] .theme-option.selected{background:#fffaf1}
 .theme-live-christmas .theme-demo-content{background:#f8f1e6}
 @media(max-width:760px){html[data-site-theme="christmas"] .christmas-banner{min-height:138px;padding:15px;background-position:62% center}.christmas-banner-copy{max-width:66%}.christmas-banner p{font-size:11px}.christmas-kicker{font-size:8px}.theme-live-preview{grid-template-columns:1fr}.theme-demo-header span{display:none}}
 @media(max-height:700px){html[data-site-theme="christmas"] .christmas-sidebar-art{max-height:115px}}
+
+/* Christmas refinement: scoped contrast, uncropped artwork, compact settings. */
+html[data-site-theme="christmas"] body .app-shell>.sidebar{
+ padding-top:25px;background:radial-gradient(ellipse at 25% 12%,#932c43 0,transparent 55%),linear-gradient(170deg,#761e34,#501527);
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand,
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand b{color:#fff4da}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand small{color:#eacb98}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand{margin-bottom:21px;padding:14px 0 15px}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand-mark{background:#174a3f;color:#fff1d1;border:1px solid #deb370}
+html[data-site-theme="christmas"] body .app-shell .sidebar .nav-caption{color:#ebca98}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a:not(.active),
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout{color:#fff1db}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a:not(.active):hover{color:#fffaf0;background:#ffffff16;border-color:transparent}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a.active{color:#741f33;background:#fff0d5;border:1px solid #ebc27c;box-shadow:0 2px 8px #37101d40}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a .ui-icon,
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout .ui-icon{color:inherit}
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-bottom{width:100%;align-self:stretch}
+html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{width:calc(100% + 24px);height:clamp(135px,29vh,265px);max-height:none;aspect-ratio:auto;margin:15px -12px 6px;background-size:contain;background-position:center bottom}
+html[data-site-theme="christmas"] .app-shell>.sidebar::before,
+html[data-site-theme="christmas"] .app-shell .topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;background:url('/themes/christmas/awning.svg') left top/58px 20px repeat-x;pointer-events:none;z-index:1}
+html[data-site-theme="christmas"] body .app-shell .topbar{position:relative;height:86px;padding-top:17px;background:linear-gradient(90deg,#103e36 0%,#103e36 24%,#103e3670 50%,#103e3600 80%),url('/themes/christmas/header.svg') right bottom/auto 100% no-repeat,#103e36;border-bottom:2px solid #d5af6d}
+html[data-site-theme="christmas"] body .app-shell .topbar :is(.breadcrumb,.breadcrumb strong,.today,.profile-label strong,.profile-label small,.icon-button){color:#fff4dd}
+html[data-site-theme="christmas"] body .app-shell .topbar .breadcrumb .ui-icon{color:#e4bc75}
+html[data-site-theme="christmas"] body .app-shell .topbar .topbar-left{min-width:0}
+html[data-site-theme="christmas"] body .app-shell .topbar .profile-group{background:#0a332fd9;border:1px solid #dfbf7950}
+html[data-site-theme="christmas"] body .app-shell .topbar .profile-group .avatar{background:#f6dfa9;color:#6b2236}
+html[data-site-theme="christmas"] .page-container{padding-top:26px}
+html[data-site-theme="christmas"] .notice{background:#eef5e9;color:#285542;border-color:#c9dcca;padding:9px 13px;margin-bottom:16px}
+html[data-site-theme="christmas"] .christmas-banner{position:relative;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.45fr);align-items:stretch;min-height:0;padding:0;overflow:hidden;background:linear-gradient(120deg,#102f45,#174a5e);color:#fff1d1;isolation:isolate;border:1px solid #b99861;border-radius:13px;margin-bottom:20px}
+.christmas-banner-art{grid-column:2;grid-row:1;align-self:center;width:100%;height:auto;display:block;object-fit:contain;aspect-ratio:1200/340;min-width:0}
+.christmas-banner-copy{grid-column:1;grid-row:1;max-width:none;min-width:0;align-self:center;padding:18px 0 18px 26px}
+.christmas-banner h2{font-size:clamp(22px,2.1vw,32px);line-height:1.16;overflow-wrap:normal}
+.christmas-banner p{font-size:12px;line-height:1.55}
+html[data-site-theme="christmas"] .christmas-auth-art,
+html[data-site-theme="christmas"] .christmas-home-art{aspect-ratio:1200/340;background-size:contain;background-color:#123e43}
+.theme-page-heading{margin-bottom:18px}
+.theme-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.theme-settings-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
+.theme-settings-layout .theme-settings-panel{min-width:0;padding:20px}
+.theme-settings-layout .theme-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.theme-settings-layout .theme-settings-heading{gap:8px;margin-bottom:16px}
+.theme-settings-layout .theme-preview{height:118px;padding:9px}
+.theme-settings-layout .theme-preview-nav{padding:6px}
+.theme-settings-layout .theme-preview-body{height:83px}
+.theme-settings-layout .theme-artwork{width:37px;height:30px}
+.theme-settings-layout .theme-preview-sidebar{padding:7px 4px;gap:6px}
+.theme-settings-layout .theme-preview-main{padding:3px;gap:3px}
+.theme-settings-layout .theme-preview-title{font-size:9px}
+.theme-settings-layout .theme-preview-button{font-size:7px;padding:2px 5px}
+.theme-settings-layout .theme-preview-christmas{padding:0;background:#103c4d}
+.theme-scene-thumbnail{display:block;width:100%;height:100%;object-fit:contain}
+.theme-settings-layout .theme-option-copy{padding:10px;min-height:115px}
+.theme-settings-layout .theme-option-copy>div{flex-wrap:wrap;gap:4px}
+.theme-settings-layout .theme-option-copy strong{font-size:14px}
+.theme-settings-layout .theme-option-copy p{font-size:11px;margin:5px 0 8px;overflow-wrap:anywhere}
+.theme-settings-layout .theme-option input{right:8px;top:8px}
+.theme-settings-layout .theme-live-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;padding:18px;min-width:0}
+.theme-settings-layout .theme-demo{min-width:0}
+.theme-settings-layout .theme-demo-content{padding:14px 9px;min-width:0;gap:7px}
+.theme-settings-layout .theme-demo-sidebar{font-size:9px;overflow-wrap:anywhere}
+.theme-settings-layout .theme-demo-header{min-height:44px}
+.theme-demo-art{display:block;width:100%;height:auto;border-radius:4px}
+.theme-live-christmas .theme-demo-header{background:#0b3a36 url('/themes/christmas/header.svg') right center/auto 100% no-repeat}
+.theme-live-christmas .theme-demo-sidebar{background:#782236;color:#fff4dc}
+html[data-site-theme="christmas"] .theme-settings-layout .theme-live-preview{border-top:4px solid #cda55b}
+@media(max-width:1120px){.theme-settings-layout{grid-template-columns:1fr}.theme-settings-layout .theme-live-preview{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}}
+@media(max-width:760px){html[data-site-theme="christmas"] body .app-shell .topbar{height:75px;padding-top:15px;background-position:right bottom}html[data-site-theme="christmas"] .christmas-banner{grid-template-columns:1fr}.christmas-banner-copy{grid-column:1;grid-row:1;padding:17px 18px 0}.christmas-banner-art{grid-column:1;grid-row:2}.christmas-banner h2{font-size:24px}.theme-settings-layout .theme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}.theme-settings-layout .theme-live-preview{grid-template-columns:1fr}.theme-settings-layout .theme-settings-panel{padding:15px}.theme-header-actions{width:100%}}
+@media(max-height:560px){html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{height:96px}}
+
+/* Learner and login Christmas screens. Scope the dark story panel explicitly:
+   the shared seasonal :is() rules above otherwise win the specificity contest. */
+html[data-site-theme="christmas"] body .auth-layout{
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#f8f1e6
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story{
+ position:relative;min-width:0;padding:clamp(28px,4vw,60px);padding-top:clamp(46px,5vw,72px);
+ background:linear-gradient(170deg,#103e36 0%,#103e40 42%,#102f45 100%);
+ color:#fff4da;border-top:0;border-right:1px solid #d0aa68;
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story::before{
+ content:"";position:absolute;inset:0 0 auto;height:21px;
+ background:url('/themes/christmas/awning.svg') left top/60px 21px repeat-x;pointer-events:none
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .brand,
+html[data-site-theme="christmas"] body .auth-layout .auth-story .brand b{color:#fff4da}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .brand-mark{background:#8f2439;color:#fff4da;border:1px solid #d8b26b}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content{max-width:560px;margin:clamp(36px,6vh,68px) auto 30px}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content .eyebrow{color:#f0d49c}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content h1{
+ color:#fff4da;font-size:clamp(32px,3.6vw,54px);line-height:1.13;margin:18px 0
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content h1 span{color:#f1cc82}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content>p,
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-footer{color:#f2e6cd;font-size:13px;line-height:1.65}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .christmas-auth-art{
+ display:block;width:100%;max-width:none;height:auto;aspect-ratio:1200/340;object-fit:contain;
+ border:1px solid #c8aa6d;border-radius:12px;margin:26px 0 0;background:none;
+ box-shadow:0 12px 35px #071f2a50
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-footer{margin-top:auto;font-size:11px}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side{
+ min-width:0;padding:clamp(24px,4vw,56px);background:#f8f1e6;color:#173b35
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card{
+ max-width:480px;margin:clamp(20px,4vh,42px) auto 0;width:100%;min-width:0
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card h1{
+ color:#173b35;font-size:clamp(26px,2.7vw,36px);line-height:1.2;overflow-wrap:anywhere
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card :is(.field-label,.eyebrow,.login-intro,.login-footnote,.checkbox-label),
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card>p{color:#5c5144}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card>p.field-error{color:#a51e27}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-emblem{background:#f1e6d3;color:#8f2439;border:1px solid #e1c99f}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .input-icon .ui-icon{color:#75674f}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side input:not([type=checkbox]):not([type=radio]){
+ background:#fff;color:#173b35;border-color:#d9c9b2;min-width:0
+}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side input:focus{border-color:#8f2439;outline-color:#8f2439}
+html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-submit{min-height:46px}
+.guest-exam-description{white-space:pre-line;overflow-wrap:anywhere}
+.guest-exam-skills{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.guest-exam-skills>span{text-transform:capitalize;background:var(--surface-soft,#edf4ff);color:var(--ink);border:1px solid var(--line);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+html[data-site-theme="christmas"] body .auth-layout .guest-entry .exam-entry-rules{background:#f2e7d3;color:#173b35;border-color:#dfca9f;padding:13px 15px;margin:16px 0}
+html[data-site-theme="christmas"] body .auth-layout .guest-entry .exam-entry-rules p{color:#5c5144;line-height:1.6}
+html[data-site-theme="christmas"] body .auth-layout .guest-entry .field-label{margin:16px 0 6px}
+/* A calm, light exam environment; maintain semantic warning and grading colours. */
+html[data-site-theme="christmas"] body .focus-layout .focus-header{
+ background:#fffaf1;color:#173b35;box-shadow:inset 0 3px #cda55b
+}
+html[data-site-theme="christmas"] body .focus-layout .focus-brand{background:transparent;color:#8f2439}
+html[data-site-theme="christmas"] body .focus-layout .focus-header .exam-timer:not(.timer-urgent){background:#f1e6d3;color:#58462e;border:1px solid #dfc99e}
+html[data-site-theme="christmas"] body .focus-layout .focus-header .exam-timer.timer-urgent{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar{background:#fffaf1;color:#173b35}
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar .question-navigation button:not(.active),
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar .workspace-progress :is(strong,p,div:first-child){color:#665e53}
+html[data-site-theme="christmas"] body .focus-layout .focus-sidebar .question-navigation button.active{background:#f1e6d3;color:#741f33}
+html[data-site-theme="christmas"] body .focus-layout .question-pagination>a.answered{background:#e7f1e8;color:#145b41;border-color:#a9cbb4}
+html[data-site-theme="christmas"] body .focus-layout .workspace-actions{background:#fffaf1;border-color:#e6d7c2}
+html[data-site-theme="christmas"] body .focus-layout .workspace-main .choice.selected{background:#f5e8d6;color:#173b35;border-color:#b79155}
+html[data-site-theme="christmas"] body .review-page{color:#173b35}
+html[data-site-theme="christmas"] body .review-page .review-nav button:not(.active){color:#665e53}
+html[data-site-theme="christmas"] body .review-page .review-nav button.active{background:#f1e6d3;color:#741f33}
+html[data-site-theme="christmas"] body .review-page .student-info .avatar{background:#f1e6d3;color:#741f33}
+html[data-site-theme="christmas"] body .review-page .result-band>strong{color:#741f33}
+html[data-site-theme="christmas"] body .review-page .result-band>span{color:#665e53}
+@media(max-width:760px){
+ html[data-site-theme="christmas"] body .auth-layout{grid-template-columns:minmax(0,1fr)}
+ html[data-site-theme="christmas"] body .auth-layout .auth-story{display:flex;padding:34px 22px 18px;border-right:0;border-bottom:2px solid #cda55b}
+ html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-story-content,
+ html[data-site-theme="christmas"] body .auth-layout .auth-story .auth-footer{display:none}
+ html[data-site-theme="christmas"] body .auth-layout .auth-form-side{min-height:0;padding:20px}
+ html[data-site-theme="christmas"] body .auth-layout .auth-form-side .login-card{margin:20px auto 0}
+}
+
+/* Shared semantic tokens and scoped UI accents; keep success, error, warning,
+   highlight/remove and skill-identification colours independent of the theme. */
+html[data-site-theme]:not([data-site-theme="basic"]) .btn.btn-secondary{
+ background:#fff;color:var(--theme-link);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .btn.btn-secondary:hover:not(:disabled){
+ background:var(--theme-tint);border-color:var(--focus)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .focus-brand{background:transparent;color:var(--primary)}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-workspace .choice.selected{
+ background:var(--theme-tint);color:var(--ink);border-color:var(--focus)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .review-nav button.active{
+ background:var(--theme-tint);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .workspace-main .highlight-toolbar{
+ background:var(--theme-tint);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .highlight-toolbar button[aria-pressed=true][aria-keyshortcuts="D"]{
+ background:var(--theme-tint);border-color:var(--focus);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider-track{background:var(--line)}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider-grip{
+ background:var(--theme-tint);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider-grip i{background:var(--muted)}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:hover .reading-divider-track,
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:focus-visible .reading-divider-track{
+ background:var(--primary)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:hover .reading-divider-grip,
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:focus-visible .reading-divider-grip{
+ background:var(--theme-tint);border-color:var(--focus)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .reading-divider:focus-visible{outline-color:var(--focus)}
+html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>a:not(.answered){
+ color:var(--muted);border-color:var(--line);background:#fff
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-add-group>.btn{
+ background:var(--theme-tint);border-color:var(--focus);color:var(--theme-link);box-shadow:none
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .editor-add-group>.btn:hover:not(:disabled){
+ background:var(--surface-soft);color:var(--theme-link);border-color:var(--primary)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .question-group-preview>summary,
+html[data-site-theme]:not([data-site-theme="basic"]) .table-band,
+html[data-site-theme]:not([data-site-theme="basic"]) .session-stats .card strong{
+ color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .exam-status-filter,
+html[data-site-theme]:not([data-site-theme="basic"]) .audio-player,
+html[data-site-theme]:not([data-site-theme="basic"]) .audio-placeholder,
+html[data-site-theme]:not([data-site-theme="basic"]) .recorder{
+ background:var(--theme-tint);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .audio-player-icon,
+html[data-site-theme]:not([data-site-theme="basic"]) .empty-icon,
+html[data-site-theme]:not([data-site-theme="basic"]) .dialog-icon{
+ background:var(--surface-soft);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .app-main .table-actions .icon-button,
+html[data-site-theme]:not([data-site-theme="basic"]) .question-pagination>span{
+ color:var(--muted)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .app-main .table-actions .icon-button:hover{
+ background:var(--theme-tint);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .exam-status-filter button[aria-pressed=true]{
+ background:#fff;color:var(--theme-link);border-color:var(--line)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .exam-status-filter button:hover:not([aria-pressed=true]){
+ background:var(--surface-soft);color:var(--theme-link)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel .answer-key-progress-track{background:var(--surface-soft)}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel .answer-key-group-label{
+ background:var(--theme-tint);color:var(--muted)
+}
+html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel .answer-key-question:hover{background:var(--background)}
+html[data-site-theme="christmas"] body .focus-layout .focus-brand{background:transparent;color:#8f2439}
+html[data-site-theme="christmas"] body .focus-layout .question-pagination>a.answered{
+ background:#e7f1e8;color:#145b41;border-color:#a9cbb4
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a.active{
+ background:#fff0d5;color:#741f33;border-color:#ebc27c
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar .nav-caption{color:#ebca98}
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout{color:#fff1db}
+html[data-site-theme="christmas"] body .app-shell .topbar .breadcrumb{color:#fff4dd}
+html[data-site-theme="christmas"] .christmas-banner{
+ background:linear-gradient(100deg,#0e3347,#123d51)
+}
+html[data-site-theme="christmas"] .christmas-banner-art{
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 13%);
+ mask-image:linear-gradient(90deg,transparent,#000 13%)
+}
+html[data-site-theme="christmas"] .christmas-banner-copy{padding-right:8px}
+html[data-site-theme="christmas"] .public-home .public-intro{border-color:#e6d7c2;border-top:4px solid #cda55b}
+html[data-site-theme="christmas"] .public-home .public-intro .eyebrow{color:#80532c}
+html[data-site-theme="christmas"] .review-page .passage-text{color:#40564e}
+.theme-settings-layout .theme-grid{align-items:stretch}
+.theme-settings-layout .theme-option{display:flex;flex-direction:column}
+.theme-settings-layout .theme-option-copy{flex:1;display:flex;flex-direction:column;min-height:0}
+.theme-settings-layout .theme-option-copy p{flex:1}
+.theme-settings-layout .theme-option-copy .theme-swatches{margin-top:auto}
+.theme-settings-layout .theme-preview-christmas{padding:9px;background:#f8f1e6}
+.theme-preview-christmas>.theme-preview-nav,.theme-preview-christmas>.theme-preview-body{visibility:visible}
+.theme-preview-christmas .theme-preview-nav{background:#103e36 url('/themes/christmas/header.svg') right center/auto 100% no-repeat;border-color:#cda55b}
+.theme-preview-christmas .theme-preview-sidebar{background:#782236}
+.theme-preview-christmas .theme-preview-sidebar i{background:#b77173}
+.theme-preview-christmas .theme-preview-sidebar i:first-child{background:#fff0d5}
+.theme-preview-christmas .theme-preview-main{background:#f8f1e6;min-width:0}
+.theme-preview-christmas .theme-scene-thumbnail{height:32px;width:100%;object-fit:contain;border-radius:3px}
+@media(max-width:760px){
+ html[data-site-theme="christmas"] .christmas-banner-art{-webkit-mask-image:none;mask-image:none}
+ html[data-site-theme="christmas"] .christmas-banner-copy{padding-right:18px}
+ html[data-site-theme="christmas"] body .focus-layout .focus-header>div:last-child{flex-shrink:0;gap:6px}
+ html[data-site-theme="christmas"] body .focus-layout .focus-header>div:first-child{flex:1;overflow:hidden;gap:6px}
+}
