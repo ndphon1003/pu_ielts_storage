@@ -779,3 +779,24 @@ test('teacher deletes exam and linked learner sessions with explicit confirmatio
  await expect(page.getByRole('row').filter({hasText:'Reading practice'})).toHaveCount(0);
  await expect(page.getByRole('row').filter({hasText:'Writing practice'})).toHaveCount(1);
 });
+
+test('teacher can remove, undo and add a missing passage without losing other content',async({page})=>{
+ await teacherLogin(page);await page.goto('/teacher/exams/new');
+ await page.getByLabel('Exam title').fill('Restore section coverage');
+ for(const skill of ['Listening','Writing','Speaking'])await page.locator('.skill-selector label').filter({hasText:skill}).getByRole('checkbox').uncheck();
+ await page.getByRole('button',{name:'Add content',exact:true}).click();
+ await page.getByRole('button',{name:'Passage 1',exact:true}).click();
+ await page.getByLabel('Passage title',{exact:true}).fill('Keep original');
+ await page.getByRole('button',{name:'Passage 2',exact:true}).click();
+ await page.getByLabel('Passage title',{exact:true}).fill('Restore me');
+ const remove=async()=>{await page.getByRole('button',{name:'Remove section',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Remove section',exact:true}).click();};
+ await remove();await expect(page.getByRole('button',{name:'Add passage 2',exact:true})).toBeVisible();
+ await page.getByLabel('Passage title',{exact:true}).fill('Keep edited');
+ await page.getByRole('button',{name:'Undo remove',exact:true}).click();
+ await expect(page.getByLabel('Passage title',{exact:true})).toHaveValue('Restore me');
+ await remove();await page.getByRole('button',{name:'Add passage 2',exact:true}).click();
+ await expect(page.getByLabel('Passage title',{exact:true})).toHaveValue('');
+ await page.getByRole('button',{name:'Passage 1',exact:true}).click();
+ await expect(page.getByLabel('Passage title',{exact:true})).toHaveValue('Keep edited');
+ await expect(page.getByRole('button',{name:'Add passage 2',exact:true})).toHaveCount(0);
+});
