@@ -373,9 +373,13 @@ test('submission and private teacher grading remain per session until result pub
   await page.getByRole('dialog').getByRole('button', { name: 'Submit exam', exact: true }).click();
   await expect(page).toHaveURL(new RegExp('/session/' + id + '/results$'));
   await expect(page.getByRole('button', { name: 'Practise again' })).toHaveCount(0);
+  await expect(page.locator('.theme-result-header').getByRole('link',{name:'Back to home',exact:true})).toBeVisible();
+  await expect(page.locator('.theme-result-art')).toHaveCount(0);
   await teacherLogin(page);
   await page.goto('/teacher/attempts/' + id);
   await expect(page.getByText('learner@example.test', { exact: true })).toBeVisible();
+  await expect(page.locator('.theme-result-header').getByRole('link',{name:'Back to learner sessions',exact:true})).toBeVisible();
+  await expect(page.locator('.theme-result-header-decorated')).toHaveCount(0);
   await page.getByLabel('Band score').fill('7');
   await page
     .getByPlaceholder('Share your overall feedback…')
@@ -989,13 +993,33 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
  await expect(page.locator('.theme-result-greeting')).toBeVisible();
  await expect(page.locator('.theme-result-header-decorated')).toBeVisible();
- await expect(page.locator('.theme-result-art')).toHaveCSS('background-image',/winter-night\.svg/);
+ const resultHeader=page.locator('.theme-result-header-decorated');
+ const resultArt=resultHeader.locator('img.theme-result-art');
+ const resultBack=resultHeader.getByRole('link',{name:'Back to home',exact:true});
+ await expect(resultBack).toBeVisible();
+ await expect(resultBack).toHaveAttribute('href','/');
+ await expect(page.getByRole('link',{name:'Back to home',exact:true})).toHaveCount(1);
+ await expect(resultBack).toHaveCSS('color','rgb(255, 244, 216)');
+ await expect(resultArt).toHaveAttribute('src',/winter-night\.svg$/);
+ await expect(resultArt).toHaveCSS('object-fit','contain');
+ await expect(resultArt).toHaveCSS('mask-image',/linear-gradient/);
+ await expect.poll(()=>resultArt.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
+ const resultGeometry=()=>resultHeader.evaluate(header=>{
+  const copy=header.querySelector('.theme-result-copy')!.getBoundingClientRect();
+  const art=header.querySelector('.theme-result-art')!.getBoundingClientRect();
+  const link=header.querySelector('.back-link')!.getBoundingClientRect();
+  const box=header.getBoundingClientRect();
+  return {desktop:art.left>=copy.right-1,mobile:art.top>=copy.bottom-1,inside:link.left>=box.left&&link.top>=box.top&&link.right<=box.right&&link.bottom<=box.bottom};
+ });
+ expect(await resultGeometry()).toMatchObject({desktop:true,inside:true});
  await expect(page.locator('body>.theme-particles')).toBeVisible();
  await expect(page.locator('.theme-result-header-decorated .theme-particles')).toHaveCount(0);
  await expect(page.locator('.review-nav button.active')).toHaveCSS('color','rgb(116, 31, 51)');
  await page.screenshot({path:'test-results/christmas-learner-results.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ expect(await resultGeometry()).toMatchObject({mobile:true,inside:true});
+ await expect(resultBack).toBeVisible();
  await page.screenshot({path:'test-results/christmas-learner-results-mobile.png',fullPage:true});
 });
 
