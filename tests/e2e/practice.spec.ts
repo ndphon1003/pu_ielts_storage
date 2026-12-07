@@ -166,9 +166,10 @@ test.beforeEach(async ({ page }) => {
       }
       if (!isTeacher) return fail(403, 'Teacher access required');
       if (method === 'DELETE') {
-        if (attempts.some((a) => a.examId === exam._id))
-          return fail(409, 'This exam has sessions and cannot be deleted');
+        const deletedIds=new Set(attempts.filter(a=>a.examId===exam._id).map(a=>a._id));
         exams = exams.filter((e) => e._id !== exam._id);
+        attempts = attempts.filter(a=>a.examId!==exam._id);
+        for(const [token,link] of links)if(deletedIds.has(link.id))links.delete(token);
         return route.fulfill({ status: 204 });
       }
       Object.assign(exam, request.postDataJSON());
@@ -757,6 +758,26 @@ test('timed learner sees countdown and tab warning with persistent count', async
  await page.getByRole('button',{name:'Submit exam',exact:true}).click();
  await page.getByRole('dialog').getByRole('button',{name:'Submit exam',exact:true}).click();
  await expect(page.locator('.session-integrity')).toContainText('Tab switches: 1');
+});
+
+test('teacher deletes exam and linked learner sessions with explicit confirmation',async({page})=>{
+ await teacherLogin(page);
+ await exportLink(page,'Reading practice');
+ await exportLink(page,'Writing practice');
+ const row=page.getByRole('row').filter({hasText:'Reading practice'});
+ await row.getByRole('button',{name:'Delete exam',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog).toContainText('permanently deleted');
+ await expect(dialog).toContainText('1 associated learner session');
+ await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(row).toBeVisible();
+ await row.getByRole('button',{name:'Delete exam',exact:true}).click();
+ await dialog.getByRole('button',{name:'Delete exam',exact:true}).click();
+ await expect(row).toHaveCount(0);
+ await expect(page.getByRole('row').filter({hasText:'Writing practice'})).toBeVisible();
+ await page.goto('/teacher/attempts');
+ await expect(page.getByRole('row').filter({hasText:'Reading practice'})).toHaveCount(0);
+ await expect(page.getByRole('row').filter({hasText:'Writing practice'})).toHaveCount(1);
 });
 
 test('teacher can remove, undo and add a missing passage without losing other content',async({page})=>{

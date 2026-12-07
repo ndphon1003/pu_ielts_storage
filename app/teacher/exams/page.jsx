@@ -22,7 +22,7 @@ export default function Exams() {
     try { await perform(async () => {
       const result = await teacherRequest('/exams/'+exam._id+'/invitations',{method:'POST',body:{}});
       const url = window.location.origin+'/join/'+result.token;
-      setShare({title:exam.title,url});
+      setShare({examId:exam._id,title:exam.title,url});
       await copy(url);
       await refresh();
     }); } finally { setBusy(false); }
@@ -32,7 +32,14 @@ export default function Exams() {
     const unpublish = exam.status === 'PUBLISHED';
     confirm({ title:unpublish?'Unpublish this exam?':'Publish this exam?', message:unpublish?'Unused invitation links will stop working. Started sessions and answers are preserved.':'You can export a private learner link after publishing.', label:unpublish?'Unpublish':'Publish exam', action:()=>perform(async()=>{await teacherRequest('/exams/'+exam._id,{method:'PUT',body:{...exam,status:unpublish?'ARCHIVED':'PUBLISHED'}}); await refresh();},unpublish?'Exam unpublished.':'Exam published. You can now export a link.') });
   };
-  const remove = exam => confirm({title:'Delete this exam?',message:exam.title+' will be removed.',label:'Delete exam',action:()=>perform(async()=>{await teacherRequest('/exams/'+exam._id,{method:'DELETE'}); await refresh();},'Exam deleted.')});
+  const remove = exam => {
+    const count=attempts.filter(a=>a.examId===exam._id).length;
+    confirm({title:'Permanently delete this exam?',message:exam.title+' and all '+count+' associated learner session(s), answers, scores and feedback will be permanently deleted. All invitation links will stop working. This cannot be undone.',label:'Delete exam',action:()=>perform(async()=>{
+      await teacherRequest('/exams/'+exam._id,{method:'DELETE'});
+      setShare(current=>current?.examId===exam._id?null:current);
+      await refresh();
+    },'Exam and all associated sessions deleted.')});
+  };
   return <>
     <div className="page-heading"><div><span className="eyebrow">YOUR EXAM LIBRARY</span><h1>Practice exams<span className="title-dot">.</span></h1><p>Create an exam, then export a private link for each learner session.</p></div><a className="btn" href="/teacher/exams/new"><Icon name="plus"/>Create exam</a></div>
     {share && <section className="card share-link-panel" aria-label="Exported exam link"><h2>{share.title}</h2><p>One link starts one learner session. Send this link to the learner. Export another link for another session.</p><label htmlFor="examLink">Exam link</label><input id="examLink" readOnly value={share.url} onFocus={e=>e.target.select()}/><div className="table-actions"><button className="btn" onClick={()=>copy(share.url)}>Copy link</button><button className="btn btn-secondary" onClick={()=>setShare(null)}>Close</button></div></section>}
