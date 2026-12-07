@@ -818,8 +818,24 @@ test('teacher applies global theme and it persists across teacher and learner ro
  await expect(page.locator('.christmas-banner')).toBeVisible();
  await expect(page.locator('.christmas-sidebar-art')).toBeVisible();
  await expect(page.locator('.theme-live-christmas')).toBeVisible();
+ // Check actual computed contrast rather than only the data-theme attribute.
+ await expect(page.getByRole('link',{name:'Overview',exact:true})).toHaveCSS('color','rgb(255, 241, 219)');
+ await expect(page.getByRole('link',{name:'Theme settings',exact:true})).toHaveCSS('color','rgb(116, 31, 51)');
+ await expect(page.locator('.topbar .breadcrumb')).toHaveCSS('color','rgb(255, 244, 221)');
+ const hero=page.locator('.christmas-banner-art');
+ await expect(hero).toBeVisible();
+ await expect(hero).toHaveCSS('object-fit','contain');
+ await expect.poll(()=>hero.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
+ const heroBox=await hero.boundingBox(),copyBox=await page.locator('.christmas-banner-copy').boundingBox();
+ expect(heroBox!.x).toBeGreaterThanOrEqual(copyBox!.x+copyBox!.width-1);
+ await expect(page.locator('.theme-settings-layout')).toBeVisible();
  const artwork=await page.request.get('/themes/christmas/winter-night.svg');expect(artwork.ok()).toBe(true);
  await page.screenshot({path:'test-results/theme-christmas.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});
+ await expect(hero).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:'test-results/theme-christmas-mobile.png',fullPage:true});
+ await page.setViewportSize({width:1440,height:1000});
  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-site-theme','christmas');
  await page.getByRole('radio',{name:/Halloween/}).check();await page.getByRole('button',{name:'Apply theme',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-site-theme','halloween');

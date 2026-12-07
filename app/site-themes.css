@@ -118,3 +118,72 @@ html[data-site-theme="christmas"] .theme-option.selected{background:#fffaf1}
 .theme-live-christmas .theme-demo-content{background:#f8f1e6}
 @media(max-width:760px){html[data-site-theme="christmas"] .christmas-banner{min-height:138px;padding:15px;background-position:62% center}.christmas-banner-copy{max-width:66%}.christmas-banner p{font-size:11px}.christmas-kicker{font-size:8px}.theme-live-preview{grid-template-columns:1fr}.theme-demo-header span{display:none}}
 @media(max-height:700px){html[data-site-theme="christmas"] .christmas-sidebar-art{max-height:115px}}
+
+/* Christmas refinement: scoped contrast, uncropped artwork, compact settings. */
+html[data-site-theme="christmas"] body .app-shell>.sidebar{
+ padding-top:25px;background:radial-gradient(ellipse at 25% 12%,#932c43 0,transparent 55%),linear-gradient(170deg,#761e34,#501527);
+}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand,
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand b{color:#fff4da}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand small{color:#eacb98}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand{margin-bottom:21px;padding:14px 0 15px}
+html[data-site-theme="christmas"] body .app-shell .sidebar .brand-mark{background:#174a3f;color:#fff1d1;border:1px solid #deb370}
+html[data-site-theme="christmas"] body .app-shell .sidebar .nav-caption{color:#ebca98}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a:not(.active),
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout{color:#fff1db}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a:not(.active):hover{color:#fffaf0;background:#ffffff16;border-color:transparent}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a.active{color:#741f33;background:#fff0d5;border:1px solid #ebc27c;box-shadow:0 2px 8px #37101d40}
+html[data-site-theme="christmas"] body .app-shell .sidebar nav a .ui-icon,
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-signout .ui-icon{color:inherit}
+html[data-site-theme="christmas"] body .app-shell .sidebar .sidebar-bottom{width:100%;align-self:stretch}
+html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{width:calc(100% + 24px);height:clamp(135px,29vh,265px);max-height:none;aspect-ratio:auto;margin:15px -12px 6px;background-size:contain;background-position:center bottom}
+html[data-site-theme="christmas"] .app-shell>.sidebar::before,
+html[data-site-theme="christmas"] .app-shell .topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;background:url('/themes/christmas/awning.svg') left top/58px 20px repeat-x;pointer-events:none;z-index:1}
+html[data-site-theme="christmas"] body .app-shell .topbar{position:relative;height:86px;padding-top:17px;background:linear-gradient(90deg,#103e36 0%,#103e36 24%,#103e3670 50%,#103e3600 80%),url('/themes/christmas/header.svg') right bottom/auto 100% no-repeat,#103e36;border-bottom:2px solid #d5af6d}
+html[data-site-theme="christmas"] body .app-shell .topbar :is(.breadcrumb,.breadcrumb strong,.today,.profile-label strong,.profile-label small,.icon-button){color:#fff4dd}
+html[data-site-theme="christmas"] body .app-shell .topbar .breadcrumb .ui-icon{color:#e4bc75}
+html[data-site-theme="christmas"] body .app-shell .topbar .topbar-left{min-width:0}
+html[data-site-theme="christmas"] body .app-shell .topbar .profile-group{background:#0a332fd9;border:1px solid #dfbf7950}
+html[data-site-theme="christmas"] body .app-shell .topbar .profile-group .avatar{background:#f6dfa9;color:#6b2236}
+html[data-site-theme="christmas"] .page-container{padding-top:26px}
+html[data-site-theme="christmas"] .notice{background:#eef5e9;color:#285542;border-color:#c9dcca;padding:9px 13px;margin-bottom:16px}
+html[data-site-theme="christmas"] .christmas-banner{position:relative;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.45fr);align-items:stretch;min-height:0;padding:0;overflow:hidden;background:linear-gradient(120deg,#102f45,#174a5e);color:#fff1d1;isolation:isolate;border:1px solid #b99861;border-radius:13px;margin-bottom:20px}
+.christmas-banner-art{grid-column:2;grid-row:1;align-self:center;width:100%;height:auto;display:block;object-fit:contain;aspect-ratio:1200/340;min-width:0}
+.christmas-banner-copy{grid-column:1;grid-row:1;max-width:none;min-width:0;align-self:center;padding:18px 0 18px 26px}
+.christmas-banner h2{font-size:clamp(22px,2.1vw,32px);line-height:1.16;overflow-wrap:normal}
+.christmas-banner p{font-size:12px;line-height:1.55}
+html[data-site-theme="christmas"] .christmas-auth-art,
+html[data-site-theme="christmas"] .christmas-home-art{aspect-ratio:1200/340;background-size:contain;background-color:#123e43}
+.theme-page-heading{margin-bottom:18px}
+.theme-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.theme-settings-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
+.theme-settings-layout .theme-settings-panel{min-width:0;padding:20px}
+.theme-settings-layout .theme-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.theme-settings-layout .theme-settings-heading{gap:8px;margin-bottom:16px}
+.theme-settings-layout .theme-preview{height:118px;padding:9px}
+.theme-settings-layout .theme-preview-nav{padding:6px}
+.theme-settings-layout .theme-preview-body{height:83px}
+.theme-settings-layout .theme-artwork{width:37px;height:30px}
+.theme-settings-layout .theme-preview-sidebar{padding:7px 4px;gap:6px}
+.theme-settings-layout .theme-preview-main{padding:3px;gap:3px}
+.theme-settings-layout .theme-preview-title{font-size:9px}
+.theme-settings-layout .theme-preview-button{font-size:7px;padding:2px 5px}
+.theme-settings-layout .theme-preview-christmas{padding:0;background:#103c4d}
+.theme-scene-thumbnail{display:block;width:100%;height:100%;object-fit:contain}
+.theme-settings-layout .theme-option-copy{padding:10px;min-height:115px}
+.theme-settings-layout .theme-option-copy>div{flex-wrap:wrap;gap:4px}
+.theme-settings-layout .theme-option-copy strong{font-size:14px}
+.theme-settings-layout .theme-option-copy p{font-size:11px;margin:5px 0 8px;overflow-wrap:anywhere}
+.theme-settings-layout .theme-option input{right:8px;top:8px}
+.theme-settings-layout .theme-live-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;padding:18px;min-width:0}
+.theme-settings-layout .theme-demo{min-width:0}
+.theme-settings-layout .theme-demo-content{padding:14px 9px;min-width:0;gap:7px}
+.theme-settings-layout .theme-demo-sidebar{font-size:9px;overflow-wrap:anywhere}
+.theme-settings-layout .theme-demo-header{min-height:44px}
+.theme-demo-art{display:block;width:100%;height:auto;border-radius:4px}
+.theme-live-christmas .theme-demo-header{background:#0b3a36 url('/themes/christmas/header.svg') right center/auto 100% no-repeat}
+.theme-live-christmas .theme-demo-sidebar{background:#782236;color:#fff4dc}
+html[data-site-theme="christmas"] .theme-settings-layout .theme-live-preview{border-top:4px solid #cda55b}
+@media(max-width:1120px){.theme-settings-layout{grid-template-columns:1fr}.theme-settings-layout .theme-live-preview{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}}
+@media(max-width:760px){html[data-site-theme="christmas"] body .app-shell .topbar{height:75px;padding-top:15px;background-position:right bottom}html[data-site-theme="christmas"] .christmas-banner{grid-template-columns:1fr}.christmas-banner-copy{grid-column:1;grid-row:1;padding:17px 18px 0}.christmas-banner-art{grid-column:1;grid-row:2}.christmas-banner h2{font-size:24px}.theme-settings-layout .theme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}.theme-settings-layout .theme-live-preview{grid-template-columns:1fr}.theme-settings-layout .theme-settings-panel{padding:15px}.theme-header-actions{width:100%}}
+@media(max-height:560px){html[data-site-theme="christmas"] body .app-shell .sidebar .christmas-sidebar-art{height:96px}}
