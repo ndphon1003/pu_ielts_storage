@@ -121,7 +121,7 @@ html[data-theme-layout="illustrated"] body .app-shell .sidebar .sidebar-bottom{p
 html[data-theme-layout="illustrated"] body .app-shell .sidebar .theme-sidebar-art{
  position:absolute;inset:0 calc(-1 * var(--sidebar-inset)) calc(-1 * var(--sidebar-bottom-inset));
  width:auto;height:auto;max-height:none;margin:0;z-index:-1;
- background:var(--theme-sidebar-art) center bottom/contain no-repeat;
+ background:var(--theme-sidebar-art) center bottom/100% 100% no-repeat;
  border:0;border-radius:0;box-shadow:none;pointer-events:none
 }
 html[data-theme-layout="illustrated"] body .app-shell .sidebar .sidebar-signout{
@@ -131,11 +131,19 @@ html[data-theme-layout="illustrated"] body .app-shell .sidebar .sidebar-signout:
 @media(max-width:1200px){html[data-theme-layout="illustrated"] body .app-shell>.sidebar{--sidebar-inset:12px}}
 html[data-theme-layout="illustrated"] .app-shell>.sidebar::before,
 html[data-theme-layout="illustrated"] .app-shell .topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:20px;background:var(--theme-trim-art) left top/58px 20px repeat-x;pointer-events:none;z-index:1}
-html[data-theme-layout="illustrated"] body .app-shell .topbar{position:relative;height:86px;padding-top:17px;background:var(--theme-header-overlay),var(--theme-header-art) right bottom/auto 100% no-repeat,var(--theme-header-background);border-bottom:2px solid var(--theme-accent)}
+html[data-theme-layout="illustrated"] body .app-shell .topbar{position:relative;height:86px;padding-top:17px;background:linear-gradient(270deg,var(--theme-header-background) 0%,transparent 28%),var(--theme-header-overlay),var(--theme-header-art) right bottom/auto 100% no-repeat,var(--theme-header-background);border-bottom:2px solid var(--theme-accent)}
 html[data-theme-layout="illustrated"] body .app-shell .topbar :is(.breadcrumb,.breadcrumb strong,.today,.profile-label strong,.profile-label small,.icon-button){color:var(--theme-header-text)}
 html[data-theme-layout="illustrated"] body .app-shell .topbar .breadcrumb .ui-icon{color:var(--theme-accent)}
 html[data-theme-layout="illustrated"] body .app-shell .topbar .topbar-left{min-width:0}
-html[data-theme-layout="illustrated"] body .app-shell .topbar .profile-group{background:var(--theme-profile-bg);border:1px solid var(--theme-profile-rule)}
+html[data-theme-layout="illustrated"] body .app-shell .topbar .profile-group{
+ display:flex;align-items:center;gap:9px;min-width:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none
+}
+html[data-theme-layout="illustrated"] body .app-shell .topbar .profile-group .avatar{flex-shrink:0;margin:0}
+html[data-theme-layout="illustrated"] body .app-shell .topbar .profile-label{min-width:0;line-height:1.35;text-align:left}
+html[data-theme-layout="illustrated"] body .app-shell .topbar .profile-label :is(strong,small){display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme-layout="illustrated"] body .app-shell .topbar .topbar-right{align-items:center;gap:18px;flex-shrink:0}
+html[data-theme-layout="illustrated"] body .app-shell .topbar .today{white-space:nowrap}
+@media(max-width:760px){html[data-theme-layout="illustrated"] body .app-shell .topbar .profile-label{display:none}html[data-theme-layout="illustrated"] body .app-shell .topbar .topbar-right{gap:8px}}
 html[data-theme-layout="illustrated"] body .app-shell .topbar .profile-group .avatar{background:var(--theme-profile-avatar);color:var(--theme-profile-avatar-ink)}
 html[data-theme-layout="illustrated"] .page-container{padding-top:26px}
 html[data-theme-layout="illustrated"] .notice{background:#eef5e9;color:#285542;border-color:#c9dcca;padding:9px 13px;margin-bottom:16px}
@@ -465,24 +473,20 @@ html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(.answ
 html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(input,select){border-color:var(--line)}
 html[data-site-theme]:not([data-site-theme="basic"]) .answer-key-panel :is(input,select):focus{border-color:var(--primary)}
 
-/* Optional falling particles: a clipped, sparse repeating asset on decorative
-   surfaces only. Translate a single layer; no animated layout or JS loop. */
-.theme-particles{display:var(--theme-particle-display,none);position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:0;border-radius:inherit;contain:paint}
+/* A single viewport-wide decoration layer. It never participates in layout,
+   takes pointer input, or creates separate snowfall regions. Dialogs remain above it. */
+.theme-particles{display:var(--theme-particle-display,none);position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:60;contain:strict}
 .theme-particles::before{content:"";position:absolute;inset:calc(-1 * var(--theme-particle-height,180px)) 0 0;background-image:var(--theme-particle-art,none);background-size:var(--theme-particle-width,240px) var(--theme-particle-height,180px);background-repeat:repeat;opacity:var(--theme-particle-opacity,0);animation:theme-particles-fall var(--theme-particle-duration,24s) linear infinite}
 @keyframes theme-particles-fall{from{transform:translateY(0)}to{transform:translateY(var(--theme-particle-height,180px))}}
-.topbar,.auth-story,.themed-loading-screen,.theme-home-art{position:relative}
-.theme-banner-copy,.topbar-left,.topbar-right,.auth-story>.brand,.auth-story-content,.auth-footer,.themed-loading-screen>.themed-loading-panel{position:relative;z-index:1}
-.theme-sidebar-art>.theme-particles{border-radius:0}
-.auth-story>.theme-particles,.themed-loading-screen>.theme-particles{max-height:100dvh}
 html[data-theme-pending="true"] .theme-particles{display:none}
-@media(max-width:760px){.theme-particles::before{opacity:calc(var(--theme-particle-opacity,0) * .65)}.topbar>.theme-particles{display:none}}
+@media(max-width:760px){.theme-particles::before{opacity:calc(var(--theme-particle-opacity,0) * .7)}}
 @media(prefers-reduced-motion:reduce){.theme-particles{display:none}.theme-particles::before{animation:none}}
 
 /* Learner chrome uses the same inherited artwork and palette as teacher chrome.
    Keep actual passages, inputs, highlight marks and grading states undecorated. */
 .theme-exam-sidebar-footer{margin-top:auto;min-width:0}
 .theme-result-header,.theme-result-copy{display:contents}
-.theme-result-art,.theme-result-header>.theme-particles{display:none}
+.theme-result-art{display:none}
 .theme-result-copy>h1{margin:12px 0}
 .theme-result-copy>p{margin-bottom:8px}
 html[data-theme-layout="illustrated"] body .focus-layout .focus-header{
@@ -513,8 +517,8 @@ html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .questio
 html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .question-navigation button.active{background:var(--theme-sidebar-active-bg);color:var(--theme-sidebar-active-ink);box-shadow:0 2px 8px var(--theme-sidebar-active-shadow)}
 html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-exam-sidebar-footer{position:relative;isolation:isolate;flex-shrink:0}
 html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-sidebar-art{
- position:relative;width:calc(100% + 36px);height:clamp(95px,22vh,195px);margin:8px -18px 0;
- background:var(--theme-sidebar-art) center bottom/contain no-repeat;pointer-events:none
+ position:relative;width:calc(100% + 36px);height:clamp(120px,26vh,235px);margin:8px -18px 0;
+ background:var(--theme-sidebar-art) center bottom/100% 100% no-repeat;pointer-events:none
 }
 html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .workspace-progress{position:relative;margin-top:0;padding-top:8px;padding-bottom:12px}
 html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .workspace-progress :is(strong,p,div:first-child){color:var(--theme-sidebar-text)}
@@ -539,7 +543,6 @@ html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-resu
  display:var(--theme-study-display,none);position:absolute;inset:15px 0 0 44%;background:var(--theme-hero-art) right center/contain no-repeat;
  mask-image:linear-gradient(90deg,transparent,#000 18%);pointer-events:none
 }
-html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-particles{display:var(--theme-particle-display,none)}
 html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-greeting{color:var(--theme-banner-accent);margin:0 0 8px}
 html[data-theme-layout="illustrated"] .theme-result-header-decorated h1{
  color:var(--theme-banner-text);font-family:var(--theme-heading-font);font-size:clamp(26px,3vw,38px);line-height:1.2;margin:0 0 7px;overflow-wrap:anywhere
@@ -549,11 +552,11 @@ html[data-theme-layout="illustrated"] .review-page .auto-score-overview{border-t
 html[data-theme-layout="illustrated"] .review-page .auto-score-card{border-color:var(--line);color:var(--ink)}
 html[data-theme-layout="illustrated"] .review-page .auto-score-card.active{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
 html[data-theme-layout="illustrated"] .review-page .student-info{border-top:3px solid var(--theme-accent)}
-@media(max-height:680px){html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-sidebar-art{height:95px}}
+@media(max-height:680px){html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-sidebar-art{height:120px}}
 @media(max-width:760px){
  html[data-theme-layout="illustrated"] body .focus-layout .focus-header{padding-top:8px;background-size:auto,auto 100%,auto}
  html[data-theme-layout="illustrated"] body .focus-layout .focus-sidebar .theme-sidebar-art{height:clamp(90px,18vh,150px)}
  html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-copy{width:100%}
  html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-result-art{position:relative;inset:auto;grid-row:2;height:clamp(70px,24vw,130px);margin:10px -4px -6px;background-position:center;mask-image:none}
 }
-@media(prefers-reduced-motion:reduce){html[data-theme-layout="illustrated"] .theme-result-header-decorated .theme-particles{display:none}}
+

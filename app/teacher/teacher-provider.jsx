@@ -2,7 +2,6 @@
 import Icon from '../../components/ui-icon';
 import ThemedLoading from '../../components/themed-loading';
 import {ThemeSidebarArt} from '../../components/theme-decoration';
-import ThemeParticles from '../../components/theme-particles';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { teacherRequest, clearTeacherToken, teacherToken } from '../../lib/client-api.mjs';
@@ -78,7 +77,7 @@ export default function TeacherProvider({ children }) {
         <div className="sidebar-bottom"><ThemeSidebarArt/><div className="sidebar-note"><span className="note-spark"><Icon name="sparkles"/></span><strong>Make practice personal.</strong><p>Create an exam. Export a private link. Review each learner session.</p></div><button className="sidebar-signout" onClick={signOut}><Icon name="logout"/>Sign out</button></div>
       </aside>
       <div className="app-main">
-        <header className="topbar"><ThemeParticles/><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><span className="breadcrumb">Teacher workspace <Icon name="chevron"/><strong>{links.find(([href])=>pathname===href||pathname.startsWith(href+'/'))?.[1]||'Overview'}</strong></span></div><div className="topbar-right"><span className="today">{new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span className="profile-group"><span className="avatar small" aria-hidden="true">{(data.user.fullName||data.user.username||"T").trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join("")}</span><span className="profile-label"><strong>{data.user.fullName}</strong><small>{data.user.username}</small></span></span></div></header>
+        <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setMenu(true)}><Icon name="menu"/></button><span className="breadcrumb">Teacher workspace <Icon name="chevron"/><strong>{links.find(([href])=>pathname===href||pathname.startsWith(href+'/'))?.[1]||'Overview'}</strong></span></div><div className="topbar-right"><span className="today">{new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span className="profile-group"><span className="avatar small" aria-hidden="true">{(data.user.fullName||data.user.username||"T").trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join("")}</span><span className="profile-label"><strong>{data.user.fullName}</strong><small>{data.user.username}</small></span></span></div></header>
         <main id="main-content" className="page-container">
           {error && <p className="field-error" role="alert">{error}</p>}
           {notice && <p className="notice" role="status">{notice}</p>}
