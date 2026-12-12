@@ -56,7 +56,8 @@ test.beforeEach(async ({ page }) => {
     const bearer = request.headers()['authorization']?.replace('Bearer ', '');
     const isTeacher = bearer === 'teacher-preview-token';
     const link = [...links.values()].find((link) => link.accessToken === bearer);
-    const guest = link && attempts.find((a) => a._id === link.id && !a.revokedAt);
+    const resultGuest = bearer?.startsWith('result.') && attempts.find(a=>bearer==='result.'+a._id+'.'+'r'.repeat(43)&&a.status==='GRADED'&&a.grading.releasedAt&&!a.revokedAt);
+    const guest = (link && attempts.find((a) => a._id === link.id && !a.revokedAt)) || resultGuest || undefined;
     const fail = (status: number, error: string) => route.fulfill({ status, json: { error } });
     const visible = (attempt: Attempt) => {
       const result = { ...attempt, grading: isTeacher ? {...attempt.grading, gradedBy: 'owner'} : attempt.grading.releasedAt ? attempt.grading : emptyGrading() };
@@ -194,7 +195,9 @@ test.beforeEach(async ({ page }) => {
       const entry=attempt&&[...links.entries()].find(([,link])=>link.id===attempt._id);
       const exam=attempt&&exams.find(e=>e._id===attempt.examId);
       if(!entry||!exam||(attempt.status==='INVITED'&&exam.status!=='PUBLISHED'))return fail(404,'This session link is unavailable');
-      return route.fulfill({json:{token:entry[0]}});
+      return route.fulfill({json:attempt.status==='GRADED'&&attempt.grading.releasedAt
+        ? {token:'result.'+attempt._id+'.'+'r'.repeat(43),kind:'RESULT'}
+        : {token:entry[0],kind:'INVITATION'}});
     }
     const attemptMatch = /^\/attempts\/([^/]+)(?:\/(progress|submit|grading|revoke))?$/.exec(path);
     if (attemptMatch) {
@@ -707,9 +710,19 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(page.getByRole('status')).toContainText('Results published');
   await page.goto('/teacher/attempts');
   await page.getByRole('row').filter({hasText:'Reading formats coverage'}).getByRole('button',{name:'Copy link',exact:true}).click();
-  await expect(page.getByLabel('Session link',{exact:true})).toHaveValue(originalLink);
+  const shareLink=await page.getByLabel('Session link',{exact:true}).inputValue();
+  expect(shareLink).not.toBe(originalLink);
+  expect(new URL(shareLink).pathname).toMatch(/^\/results\/result\./);
   await page.goto(originalLink);
   await expect(page).toHaveURL(new RegExp('/session/'+attemptId+'/results$'));
+  await expect(page.getByText('Review the incorrect answers.',{exact:true})).toBeVisible();
+  // Simulate another browser without any original learner or teacher credentials.
+  await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
+  await page.goto(shareLink);
+  await expect(page).toHaveURL(shareLink);
+  await expect(page.getByRole('heading',{name:'Your results & feedback.'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Save grading'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Publish result'})).toHaveCount(0);
   await expect(page.getByRole('region',{name:'Automatic results summary'}).getByText('5 / 7',{exact:true})).toBeVisible();
   await expect(page.getByText('Review the incorrect answers.',{exact:true})).toBeVisible();
 });
