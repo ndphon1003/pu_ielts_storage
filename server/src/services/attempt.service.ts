@@ -43,7 +43,7 @@ export function parseAttemptUpdate(value: unknown) {
   return { answers, elapsedSeconds: Number(body.elapsedSeconds), tabSwitchCount: body.tabSwitchCount === undefined ? undefined : Number(body.tabSwitchCount) };
 }
 
-export async function parseGrading(value: unknown, attempt: { examId: unknown }, publish: boolean) {
+export async function parseGrading(value: unknown, attempt: { examId: unknown; autoResult?: { points?: Record<string, { score: number }> } }, publish: boolean) {
   const body = object(value, 'request');
   if (Object.keys(body).some(key => !['grading', 'publish'].includes(key))) throw new Error('Request contains unsupported fields');
   if (typeof body.publish !== 'boolean') throw new Error('publish must be a boolean');
@@ -71,6 +71,16 @@ export async function parseGrading(value: unknown, attempt: { examId: unknown },
     const max = reference.answerSlots ?? 1;
     if (score != null && (!Number.isInteger(score) || Number(score) < 0 || Number(score) > max)) throw new Error(`Points for question ${questionId} must be between 0 and ${max}`);
     questionFeedback[questionId] = { score: score == null ? null : Number(score), comment: string(feedback.comment ?? '', `Feedback ${questionId}.comment`, 20_000) };
+  }
+  // The submitted automatic result is authoritative: preserve each awarded point
+  // once, including zero, even if a client omits or changes its feedback score.
+  const automatic = attempt.autoResult?.points ?? {};
+  for (const [id, result] of Object.entries(automatic)) {
+    const reference = references.get(id);
+    if (!reference || (reference.skill !== 'reading' && reference.skill !== 'listening')) continue;
+    const score = result.score;
+    if (!Number.isInteger(score) || score < 0 || score > (reference.answerSlots ?? 1)) continue;
+    questionFeedback[id] = { score, comment: questionFeedback[id]?.comment ?? '' };
   }
   if (publish) {
     const enabled = skills.filter(skill => exam[skill] != null);
