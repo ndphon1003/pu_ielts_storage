@@ -434,11 +434,22 @@ test('teacher answer option controls align on desktop and wrap on mobile', async
   expect(geometry.labelX).toBeLessThan(geometry.answerX);
   expect(geometry.answerX).toBeLessThan(geometry.buttonX);
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileAnswer = (await answer.boundingBox())!;
-  const mobileRemove = (await remove.boundingBox())!;
-  const mobileRow = (await row.boundingBox())!;
-  expect(mobileRemove.y).toBeGreaterThanOrEqual(mobileAnswer.y + mobileAnswer.height);
-  expect(mobileRemove.x + mobileRemove.width).toBeLessThanOrEqual(mobileRow.x + mobileRow.width + 1);
+  // Wait for the responsive layout and measure all controls in the same frame.
+  // Separate boundingBox calls can observe different scroll offsets after resize.
+  await expect(row).toHaveCSS('display','grid');
+  await expect(remove).toHaveCSS('grid-row-start','2');
+  await expect.poll(async()=>row.evaluate(el=>{
+    const [label,answer]=Array.from(el.querySelectorAll('input')).map(input=>input.getBoundingClientRect());
+    const button=el.querySelector('button')!.getBoundingClientRect();
+    return button.top-Math.max(label.bottom,answer.bottom);
+  })).toBeGreaterThanOrEqual(0);
+  const mobile = await row.evaluate(el=>{
+    const button=el.querySelector('button')!.getBoundingClientRect();
+    const bounds=el.getBoundingClientRect();
+    return {rightOverflow:button.right-bounds.right,leftOverflow:bounds.left-button.left};
+  });
+  expect(mobile.rightOverflow).toBeLessThanOrEqual(1);
+  expect(mobile.leftOverflow).toBeLessThanOrEqual(1);
   await remove.click();
   await expect(group.getByLabel('Option text', { exact: true })).toHaveCount(2);
 });
