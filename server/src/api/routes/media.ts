@@ -24,6 +24,7 @@ const standardLimit = 25 * 1024 * 1024;
 const videoLimit = 500 * 1024 * 1024;
 
 mediaRouter.post('/media', requireAuth, async (request, response) => {
+  if (response.locals.user.role === 'RESULT') { response.status(403).json({ error: 'Result links are read-only' }); return; }
   const mimeType = request.header('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
   const extension = supported[mimeType];
   if (!extension) { response.status(415).json({ error: 'Unsupported image, audio, or video type' }); return; }
