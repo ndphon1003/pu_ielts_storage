@@ -404,6 +404,36 @@ test('submission and private teacher grading remain per session until result pub
   ).toBeVisible();
   await page.screenshot({ path: 'test-results/guest-result.png', fullPage: true });
 });
+test('teacher answer option controls align on desktop and wrap on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await teacherLogin(page);
+  await page.goto('/teacher/exams/new');
+  await page.getByLabel('Exam title').fill('Answer option alignment');
+  for (const skill of ['Listening', 'Writing', 'Speaking'])
+    await page.locator('.skill-selector label').filter({ hasText: skill }).getByRole('checkbox').uncheck();
+  await page.getByRole('button', { name: 'Add content', exact: true }).click();
+  const group = page.locator('.editor-group').first();
+  await group.getByLabel('Question format').selectOption('SINGLE_CHOICE');
+  const row = group.locator('.option-row').first();
+  const label = row.getByLabel('Option label', { exact: true });
+  const answer = row.getByLabel('Option text', { exact: true });
+  const remove = row.getByRole('button', { name: 'Remove option', exact: true });
+  await answer.fill('A long answer option that needs more space than its letter label.');
+  const a = (await label.boundingBox())!;
+  const b = (await answer.boundingBox())!;
+  const c = (await remove.boundingBox())!;
+  expect(Math.abs(a.y + a.height - (c.y + c.height))).toBeLessThanOrEqual(1);
+  expect(Math.abs(b.y + b.height - (c.y + c.height))).toBeLessThanOrEqual(1);
+  expect(b.width).toBeGreaterThan(a.width);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileAnswer = (await answer.boundingBox())!;
+  const mobileRemove = (await remove.boundingBox())!;
+  const mobileRow = (await row.boundingBox())!;
+  expect(mobileRemove.y).toBeGreaterThanOrEqual(mobileAnswer.y + mobileAnswer.height);
+  expect(mobileRemove.x + mobileRemove.width).toBeLessThanOrEqual(mobileRow.x + mobileRow.width + 1);
+  await remove.click();
+  await expect(group.getByLabel('Option text', { exact: true })).toHaveCount(2);
+});
 test('teacher authors native Reading formats and guest answers survive reload on mobile', async ({
   page,
 }) => {
