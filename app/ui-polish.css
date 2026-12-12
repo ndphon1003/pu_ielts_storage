@@ -607,3 +607,61 @@ td small {font-size:12px}
 .editor-restore-section .ui-icon{width:15px;height:15px;flex:none}
 .editor-undo-section{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 12px;border:1px solid #d7e4f5;border-radius:8px;background:#f4f8ff;color:#34537d;font-size:13px}
 @media(max-width:1000px){.editor-sections>.editor-section-skill{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;flex:none}.editor-sections>.editor-section-skill>button.editor-restore-section{white-space:nowrap;width:auto;margin:0}.editor-section-skill>.workspace-skill{margin:0 6px 0 0}}
+
+/* The reading workspace follows the available viewport, not a fixed content cap.
+   Both panes scroll independently on desktop; small or short viewports keep
+   normal document scrolling so controls and exam content remain reachable. */
+.focus-reading-layout .workspace-main {
+  max-width:none;
+  margin:0;
+  padding:clamp(16px,1.5vw,28px) clamp(16px,1.65vw,32px) 0;
+}
+.focus-reading-layout .workspace-heading {margin-bottom:14px}
+.focus-reading-layout .workspace-heading h1 {margin:3px 0 4px;font-size:clamp(22px,1.7vw,28px)}
+.focus-reading-layout .workspace-heading p {margin:0}
+.focus-reading-layout .highlight-toolbar {margin-bottom:10px}
+.focus-reading-layout .question-pagination {margin:10px 0;gap:5px}
+.focus-reading-layout .workspace-actions {padding:12px 0}
+@media(min-width:1001px) and (min-height:650px){
+  .focus-reading-layout {
+    height:100dvh;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
+  .focus-reading-layout .focus-header {flex:0 0 auto}
+  .focus-reading-layout .focus-body {flex:1 1 0;min-height:0}
+  .focus-reading-layout .focus-sidebar {position:relative;top:0;height:auto;align-self:stretch}
+  .focus-reading-layout .workspace-main {flex:1 1 0;min-height:0;overflow:auto}
+  .focus-reading-layout .workspace-main > :not(.highlight-content) {flex-shrink:0}
+  .focus-reading-layout .highlight-content {flex:1 1 0;min-height:220px;display:flex;flex-direction:column}
+  .focus-reading-layout .reading-split {flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .focus-reading-layout .reading-split > .reading-passage,
+  .focus-reading-layout .reading-split > .workspace-questions {
+    position:relative;
+    top:auto;
+    height:auto;
+    min-height:0;
+    max-height:none;
+    margin:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior-y:contain;
+    scrollbar-gutter:stable;
+    scroll-padding:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--surface,#fff);
+    padding:clamp(16px,1.4vw,26px);
+  }
+  .focus-reading-layout .reading-passage .passage-text {overflow-wrap:anywhere}
+  .focus-reading-layout .reading-passage h2 {margin:8px 0 16px}
+  .focus-reading-layout .reading-divider {position:relative;top:auto;min-height:0;max-height:none;height:auto}
+  .focus-reading-layout .workspace-questions .question-section:last-child {margin-bottom:0}
+  .focus-reading-layout .workspace-actions {position:relative;bottom:auto;margin-top:0}
+  .focus-reading-layout .reading-split > :is(.reading-passage,.workspace-questions):focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+}
+@media(max-width:760px){
+  .focus-reading-layout .workspace-main {padding:16px 14px 0}
+  .focus-reading-layout .workspace-heading {margin-bottom:12px}
+}
