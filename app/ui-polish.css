@@ -116,6 +116,36 @@ td small {font-size:12px}
 .confirm-dialog h2 {font-size:22px}
 .editor-field {margin:16px 0;gap:7px}
 .editor-field small {font-size:12px}
+
+/* Keep answer options aligned without changing diagram positions or matching cards. */
+.option-row:has(>button):not(.matching-author-bank .option-row) {
+  display:grid;
+  grid-template-columns:5.5rem minmax(0,1fr) auto;
+  align-items:end;
+  gap:12px;
+  margin:0 0 16px;
+}
+.option-row:has(>button):not(.matching-author-bank .option-row)>label {
+  margin:0;
+  min-width:0;
+}
+.option-row:has(>button):not(.matching-author-bank .option-row)>button {
+  margin:0;
+  min-height:46px;
+  white-space:nowrap;
+}
+@media(max-width:760px){
+  .option-row:has(>button):not(.matching-author-bank .option-row) {
+    grid-template-columns:4.5rem minmax(0,1fr);
+    gap:8px;
+  }
+  .option-row:has(>button):not(.matching-author-bank .option-row)>button {
+    grid-column:2;
+    justify-self:end;
+    min-height:36px;
+  }
+}
+
 .editor-content input,.editor-content textarea,.editor-content select {font-size:14px}
 .editor-content>section.card,.editor-group {padding:20px}
 .editor-question {padding:18px;margin:16px 0}
