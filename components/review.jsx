@@ -10,7 +10,7 @@ import {Material,QuestionGroup} from './questions';
 import FormattedText from './formatted-text';
 import {MediaPlayer,MediaTokenContext} from './exam-media';
 import {ConfirmDialog,Status,dateLabel} from '../app/teacher/teacher-provider';
-export default function Review({id,teacher=false}){
+export default function Review({id,teacher=false,resultToken=null}){
  const [data,setData]=useState(null),[skill,setSkill]=useState('listening'),[grading,setGrading]=useState(emptyGrading),[saving,setSaving]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[confirmation,setConfirmation]=useState(null);
  const token=useRef(null);
  async function load(signal,initial=false){
@@ -20,9 +20,9 @@ export default function Review({id,teacher=false}){
   if(signal?.aborted)return;
   setData({attempt,exam});if(initial)setSkill(examSkills(exam)[0]??'listening');setGrading(structuredClone(attempt.grading??emptyGrading()));setDirty(false);
  }
- useEffect(()=>{const controller=new AbortController();try{token.current=teacher?teacherToken():localStorage.getItem('ielts-session:'+id);}catch{}
+ useEffect(()=>{const controller=new AbortController();try{token.current=teacher?teacherToken():resultToken||localStorage.getItem('ielts-session:'+id);}catch{}
  if(!token.current){window.location.replace(teacher?'/login?returnUrl='+encodeURIComponent(window.location.pathname):'/session-unavailable');return;}
- load(controller.signal,true).catch(cause=>{if(!controller.signal.aborted){if(!teacher&&(cause.status===401||cause.status===404))window.location.replace('/session-unavailable');else setError(cause.message);}});return()=>controller.abort();},[id,teacher]);
+ load(controller.signal,true).catch(cause=>{if(!controller.signal.aborted){if(!teacher&&(cause.status===401||cause.status===404))window.location.replace('/session-unavailable');else setError(cause.message);}});return()=>controller.abort();},[id,teacher,resultToken]);
  useEffect(()=>{const listener=e=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',listener);return()=>window.removeEventListener('beforeunload',listener);},[dirty]);
  if(!data)return error?<main className="public-home"><section className="card"><p role="alert">{error}</p></section></main>:<ThemedLoading message="Opening session…"/>;
  const {exam,attempt}=data,skills=examSkills(exam),released=!!attempt.grading?.releasedAt,canGrade=teacher&&['SUBMITTED','GRADED'].includes(attempt.status),sections=examSections(exam).filter(s=>s.skill===skill),average=bandScore(attempt);
