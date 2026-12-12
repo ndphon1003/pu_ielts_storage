@@ -117,11 +117,11 @@ td small {font-size:12px}
 .editor-field {margin:16px 0;gap:7px}
 .editor-field small {font-size:12px}
 
-/* Answer controls have a dedicated row; diagram and matching cards keep their layout. */
+/* Explicit flex sizing keeps the controls aligned even when labels wrap. */
 .editor-group .answer-option-row {
-  display:grid;
-  grid-template-columns:6rem minmax(0,1fr) auto;
-  align-items:end;
+  display:flex;
+  flex-flow:row nowrap;
+  align-items:flex-end;
   gap:12px;
   margin:0 0 16px;
 }
@@ -132,6 +132,8 @@ td small {font-size:12px}
   min-width:0;
   gap:7px;
 }
+.editor-group .answer-option-row > .editor-field:first-child {flex:0 0 6rem}
+.editor-group .answer-option-row > .editor-field:nth-child(2) {flex:1 1 0}
 .editor-group .answer-option-row > .editor-field > input {
   display:block;
   box-sizing:border-box;
@@ -141,7 +143,8 @@ td small {font-size:12px}
   height:46px;
 }
 .editor-group .answer-option-row > button {
-  align-self:end;
+  flex:0 0 auto;
+  align-self:flex-end;
   margin:0;
   box-sizing:border-box;
   height:46px;
@@ -149,6 +152,7 @@ td small {font-size:12px}
 }
 @media(max-width:760px){
   .editor-group .answer-option-row {
+    display:grid;
     grid-template-columns:4.5rem minmax(0,1fr);
     gap:8px;
   }
