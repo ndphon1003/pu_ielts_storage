@@ -48,17 +48,48 @@ test('real API persists auto results and keeps answer keys private until submiss
     const active = await api('/attempts/'+attempt._id,'GET',accessToken);
     assert.equal('autoResult' in active.attempt,false);
     const submitted = await api('/attempts/'+attempt._id+'/submit','POST',accessToken,{
-      answers:{reading:{r1:{text:' COLOR '},r2:{selectedOptionIds:['b']}},listening:{}},elapsedSeconds:60,
+      answers:{reading:{r1:{text:' COLOR '},r2:{selectedOptionIds:['b']}},listening:{l1:{text:'nine'}}},elapsedSeconds:60,
     });
     assert.equal(submitted.attempt.status,'SUBMITTED');
-    assert.deepEqual(submitted.attempt.autoResult.skills,{reading:{correct:1,total:2},listening:{correct:0,total:1}});
+    assert.deepEqual(submitted.attempt.autoResult.skills,{reading:{correct:1,total:2},listening:{correct:1,total:1}});
     assert.deepEqual(submitted.attempt.autoResult.points.r2.correctAnswers,['a']);
-    assert.equal(submitted.attempt.autoResult.points.l1.score,0);
+    assert.equal(submitted.attempt.autoResult.points.l1.score,1);
     const reloaded = await api('/attempts/'+attempt._id,'GET',accessToken);
     assert.deepEqual(reloaded.attempt.autoResult,submitted.attempt.autoResult);
     assert.equal(reloaded.attempt.grading.releasedAt,null);
     assert.equal((await api('/attempts/'+attempt._id,'GET',teacher)).attempt.grading.questionFeedback.r1.score,1);
     await api('/attempts/'+attempt._id+'/progress','PUT',accessToken,{answers:{},elapsedSeconds:61},409);
+    // Saving and publishing teacher feedback must not erase or add auto points twice.
+    const gradingPath = '/attempts/'+attempt._id+'/grading';
+    const original = (await api('/attempts/'+attempt._id,'GET',teacher)).attempt;
+    assert.ok(Object.hasOwn(original.grading,'gradedBy'));
+    const editable = {
+      skillScores:{reading:5,listening:6},
+      questionFeedback:{r1:{score:0,comment:'Good spelling'},r2:{score:1,comment:'Review this choice'}},
+      overallFeedback:'Keep practising',
+    };
+    const savedGrade = (await api(gradingPath,'PUT',teacher,{grading:editable,publish:false})).attempt;
+    assert.equal(savedGrade.status,'SUBMITTED');
+    assert.equal(savedGrade.grading.questionFeedback.r1.score,1);
+    assert.equal(savedGrade.grading.questionFeedback.r2.score,0);
+    assert.equal(savedGrade.grading.questionFeedback.l1.score,1);
+    assert.equal(savedGrade.grading.questionFeedback.r1.comment,'Good spelling');
+    assert.deepEqual(savedGrade.autoResult,submitted.attempt.autoResult);
+    const privateResult = (await api('/attempts/'+attempt._id,'GET',accessToken)).attempt;
+    assert.equal(privateResult.grading.overallFeedback,'');
+    assert.deepEqual(privateResult.autoResult,submitted.attempt.autoResult);
+    for (let i=0;i<2;i++) {
+      const published = (await api(gradingPath,'PUT',teacher,{grading:editable,publish:true})).attempt;
+      assert.equal(published.status,'GRADED');
+      assert.ok(published.grading.releasedAt);
+      assert.deepEqual(published.autoResult,submitted.attempt.autoResult);
+      assert.equal(published.grading.questionFeedback.r1.score,1);
+      assert.equal(published.grading.questionFeedback.r2.score,0);
+      assert.equal(published.grading.questionFeedback.l1.score,1);
+    }
+    const released = (await api('/attempts/'+attempt._id,'GET',accessToken)).attempt;
+    assert.equal(released.grading.overallFeedback,'Keep practising');
+    assert.deepEqual(released.autoResult,submitted.attempt.autoResult);
     // Timed exam uses a server deadline, monotonic tab count and last saved answers.
     await api('/exams','POST',teacher,{...payload,durationMinutes:0},400);
     const timedPayload = {...payload,durationMinutes:1};
