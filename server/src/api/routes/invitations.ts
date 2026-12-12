@@ -3,7 +3,7 @@ import { isValidObjectId, Types } from 'mongoose';
 import { requireAuth, requireTeacher } from '../middleware/auth.js';
 import { ExamModel } from '../../models/exam.model.js';
 import { AttemptModel } from '../../models/attempt.model.js';
-import { guestAccessToken, hashToken, sessionInvitationToken, verifySessionInvitationToken } from '../../core/jwt.js';
+import { guestAccessToken, hashToken, sessionInvitationToken, verifySessionInvitationToken, sessionResultToken } from '../../core/jwt.js';
 import { serializeAttempt } from '../../services/attempt.service.js';
 
 export const invitationRouter = Router();
@@ -42,7 +42,10 @@ invitationRouter.get('/attempts/:id/link', requireAuth, requireTeacher, async (r
   if (!attempt || attempt.revokedAt) { response.status(404).json({ error: 'This session link is unavailable' }); return; }
   const exam = await ExamModel.findById(attempt.examId);
   if (!exam || (attempt.status === 'INVITED' && exam.status !== 'PUBLISHED')) { response.status(404).json({ error: 'This exam is currently unavailable' }); return; }
-  response.json({ token: sessionInvitationToken(attempt.id) });
+  const published = attempt.status === 'GRADED' && !!attempt.grading?.releasedAt;
+  response.json(published
+    ? { token: sessionResultToken(attempt.id), kind: 'RESULT' }
+    : { token: sessionInvitationToken(attempt.id), kind: 'INVITATION' });
 });
 invitationRouter.get('/invitations/:token', async (request, response) => {
   const token = String(request.params.token);
