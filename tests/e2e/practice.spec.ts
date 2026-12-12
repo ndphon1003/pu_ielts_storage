@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
     const guest = link && attempts.find((a) => a._id === link.id && !a.revokedAt);
     const fail = (status: number, error: string) => route.fulfill({ status, json: { error } });
     const visible = (attempt: Attempt) => {
-      const result = { ...attempt, grading: isTeacher || attempt.grading.releasedAt ? attempt.grading : emptyGrading() };
+      const result = { ...attempt, grading: isTeacher ? {...attempt.grading, gradedBy: 'owner'} : attempt.grading.releasedAt ? attempt.grading : emptyGrading() };
       if (!['SUBMITTED','GRADED'].includes(result.status)) delete result.autoResult;
       return result;
     };
@@ -210,6 +210,10 @@ test.beforeEach(async ({ page }) => {
         if (action === 'revoke') attempt.revokedAt = new Date().toISOString();
         else {
           const body = request.postDataJSON();
+          if (Object.keys(body.grading).some(key => !['skillScores','questionFeedback','overallFeedback'].includes(key))) return fail(400,'grading contains unsupported fields');
+          for (const [id, point] of Object.entries(attempt.autoResult?.points ?? {})) {
+            body.grading.questionFeedback[id] = {score:point.score,comment:body.grading.questionFeedback[id]?.comment ?? ''};
+          }
           const now = new Date().toISOString();
           attempt.grading = {
             ...body.grading,
@@ -404,9 +408,55 @@ test('submission and private teacher grading remain per session until result pub
   ).toBeVisible();
   await page.screenshot({ path: 'test-results/guest-result.png', fullPage: true });
 });
+test('teacher answer option controls align on desktop and wrap on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await teacherLogin(page);
+  await page.goto('/teacher/exams/new');
+  await page.getByLabel('Exam title').fill('Answer option alignment');
+  for (const skill of ['Listening', 'Writing', 'Speaking'])
+    await page.locator('.skill-selector label').filter({ hasText: skill }).getByRole('checkbox').uncheck();
+  await page.getByRole('button', { name: 'Add content', exact: true }).click();
+  const group = page.locator('.editor-group').first();
+  await group.getByLabel('Question format').selectOption('SINGLE_CHOICE');
+  const row = group.locator('.option-row').first();
+  const answer = row.getByLabel('Option text', { exact: true });
+  const remove = row.getByRole('button', { name: 'Remove option', exact: true });
+  await answer.fill('A long answer option that needs more space than its letter label.');
+  await expect(row).toHaveCSS('display','flex');
+  const geometry = await row.evaluate(el=>{
+    const [a,b]=Array.from(el.querySelectorAll('input')).map(input=>input.getBoundingClientRect());
+    const c=el.querySelector('button')!.getBoundingClientRect();
+    return {labelOffset:Math.abs(a.bottom-c.bottom),answerOffset:Math.abs(b.bottom-c.bottom),labelWidth:a.width,answerWidth:b.width, labelX:a.x,answerX:b.x,buttonX:c.x};
+  });
+  expect(geometry.labelOffset,JSON.stringify(geometry)).toBeLessThanOrEqual(1);
+  expect(geometry.answerOffset).toBeLessThanOrEqual(1);
+  expect(geometry.answerWidth).toBeGreaterThan(geometry.labelWidth);
+  expect(geometry.labelX).toBeLessThan(geometry.answerX);
+  expect(geometry.answerX).toBeLessThan(geometry.buttonX);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Wait for the responsive layout and measure all controls in the same frame.
+  // Separate boundingBox calls can observe different scroll offsets after resize.
+  await expect(row).toHaveCSS('display','grid');
+  await expect(remove).toHaveCSS('grid-row-start','2');
+  await expect.poll(async()=>row.evaluate(el=>{
+    const [label,answer]=Array.from(el.querySelectorAll('input')).map(input=>input.getBoundingClientRect());
+    const button=el.querySelector('button')!.getBoundingClientRect();
+    return button.top-Math.max(label.bottom,answer.bottom);
+  })).toBeGreaterThanOrEqual(0);
+  const mobile = await row.evaluate(el=>{
+    const button=el.querySelector('button')!.getBoundingClientRect();
+    const bounds=el.getBoundingClientRect();
+    return {rightOverflow:button.right-bounds.right,leftOverflow:bounds.left-button.left};
+  });
+  expect(mobile.rightOverflow).toBeLessThanOrEqual(1);
+  expect(mobile.leftOverflow).toBeLessThanOrEqual(1);
+  await remove.click();
+  await expect(group.getByLabel('Option text', { exact: true })).toHaveCount(2);
+});
 test('teacher authors native Reading formats and guest answers survive reload on mobile', async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await teacherLogin(page);
   await page.goto('/teacher/exams/new');
   await page.getByLabel('Exam title').fill('Reading formats coverage');
@@ -526,7 +576,8 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await page.getByRole('button', { name: 'Continue to publish' }).click();
   await page.getByRole('button', { name: 'Publish exam', exact: true }).click();
   await expect(page).toHaveURL(/\/teacher\/exams$/);
-  await enterGuest(page, await exportLink(page, 'Reading formats coverage'));
+  const originalLink = await exportLink(page, 'Reading formats coverage');
+  const attemptId = await enterGuest(page, originalLink);
   await expect(page.getByRole('article',{name:'Reading passage'}).locator('.formatted-text strong')).toHaveText('The library opens at nine. The first paragraph describes the library.');
   await page.getByRole('radio', { name: 'TRUE', exact: true }).check();
   const board = page.getByRole('region', { name: 'Matching questions' });
@@ -638,6 +689,29 @@ test('teacher authors native Reading formats and guest answers survive reload on
   await expect(page.getByLabel('Automatic result for question 7',{exact:true}).locator('.expected')).toContainText('books');
   await page.reload();
   await expect(page.getByLabel('Automatic result for question 7',{exact:true}).locator('.auto-answer-row.incorrect')).toContainText('magazines');
+  await page.setViewportSize({width:1440,height:1000});
+  await teacherLogin(page);
+  await page.goto('/teacher/attempts/'+attemptId);
+  const points=page.getByRole('spinbutton',{name:'Points',exact:true});
+  await expect(points).toHaveCount(7);
+  for (let i=0;i<7;i++) {
+    await expect(points.nth(i)).toHaveValue(['1','0','1','1','1','1','0'][i]);
+    await expect(points.nth(i)).toHaveAttribute('readonly','');
+  }
+  await page.getByLabel('Band score').fill('5');
+  await page.getByPlaceholder('Share your overall feedback…').fill('Review the incorrect answers.');
+  await page.getByRole('button',{name:'Save grading',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Grading saved');
+  await page.getByRole('button',{name:'Publish result',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Publish result',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Results published');
+  await page.goto('/teacher/attempts');
+  await page.getByRole('row').filter({hasText:'Reading formats coverage'}).getByRole('button',{name:'Copy link',exact:true}).click();
+  await expect(page.getByLabel('Session link',{exact:true})).toHaveValue(originalLink);
+  await page.goto(originalLink);
+  await expect(page).toHaveURL(new RegExp('/session/'+attemptId+'/results$'));
+  await expect(page.getByRole('region',{name:'Automatic results summary'}).getByText('5 / 7',{exact:true})).toBeVisible();
+  await expect(page.getByText('Review the incorrect answers.',{exact:true})).toBeVisible();
 });
 test('Speaking Part 2 guest session prepares for 60 seconds and stops recording at 120', async ({
   page,
