@@ -117,32 +117,46 @@ td small {font-size:12px}
 .editor-field {margin:16px 0;gap:7px}
 .editor-field small {font-size:12px}
 
-/* Keep answer options aligned without changing diagram positions or matching cards. */
-.option-row:has(>button):not(.matching-author-bank .option-row) {
+/* Answer controls have a dedicated row; diagram and matching cards keep their layout. */
+.editor-group .answer-option-row {
   display:grid;
-  grid-template-columns:5.5rem minmax(0,1fr) auto;
+  grid-template-columns:6rem minmax(0,1fr) auto;
   align-items:end;
   gap:12px;
   margin:0 0 16px;
 }
-.option-row:has(>button):not(.matching-author-bank .option-row)>label {
+.editor-group .answer-option-row > .editor-field {
+  display:flex;
+  flex-direction:column;
   margin:0;
   min-width:0;
+  gap:7px;
 }
-.option-row:has(>button):not(.matching-author-bank .option-row)>button {
+.editor-group .answer-option-row > .editor-field > input {
+  display:block;
+  box-sizing:border-box;
   margin:0;
-  min-height:46px;
+  width:100%;
+  min-width:0;
+  height:46px;
+}
+.editor-group .answer-option-row > button {
+  align-self:end;
+  margin:0;
+  box-sizing:border-box;
+  height:46px;
   white-space:nowrap;
 }
 @media(max-width:760px){
-  .option-row:has(>button):not(.matching-author-bank .option-row) {
+  .editor-group .answer-option-row {
     grid-template-columns:4.5rem minmax(0,1fr);
     gap:8px;
   }
-  .option-row:has(>button):not(.matching-author-bank .option-row)>button {
-    grid-column:2;
+  .editor-group .answer-option-row > button {
+    grid-column:1 / -1;
     justify-self:end;
-    min-height:36px;
+    max-width:100%;
+    height:36px;
   }
 }
 
