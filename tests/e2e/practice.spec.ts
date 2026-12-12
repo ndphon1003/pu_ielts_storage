@@ -1116,8 +1116,22 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await expect(page.getByLabel('Time remaining',{exact:true})).toHaveCSS('color','rgb(185, 28, 28)');
  await page.getByRole('textbox',{name:'Answer 1',exact:true}).fill('nine');
  const divider=page.locator('.reading-divider');
- const dividerBox=await divider.boundingBox();
- expect(dividerBox!.height).toBeLessThan(500);
+ await expect(divider).toBeVisible();
+ // A fluid split fills the available workspace, not the height of the question
+ // content. Check the divider follows both panes and stays clear of the controls.
+ await expect.poll(()=>divider.evaluate(el=>{
+  const divider=el.getBoundingClientRect();
+  const passage=el.parentElement!.querySelector('.reading-passage')!.getBoundingClientRect();
+  const questions=el.parentElement!.querySelector('.workspace-questions')!.getBoundingClientRect();
+  const toolbar=document.querySelector('.highlight-toolbar')!.getBoundingClientRect();
+  const actions=document.querySelector('.workspace-actions')!.getBoundingClientRect();
+  return Math.max(Math.abs(divider.top-passage.top),Math.abs(divider.bottom-passage.bottom),
+   Math.abs(divider.top-questions.top),Math.abs(divider.bottom-questions.bottom),
+   Math.max(0,toolbar.bottom-divider.top),Math.max(0,divider.bottom-actions.top),
+   Math.max(0,actions.bottom-innerHeight));
+ })).toBeLessThanOrEqual(2);
+ await expect(page.getByRole('group',{name:'Text highlighting'})).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Submit exam',exact:true})).toBeInViewport();
  await page.screenshot({path:'test-results/christmas-learner-workspace.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
