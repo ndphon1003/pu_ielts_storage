@@ -789,6 +789,60 @@ test('exam status segmented filter updates the exam list and supports narrow scr
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
+test('reading workspace expands on wide screens and keeps independent scroll panes', async ({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await teacherLogin(page);
+ const url=await exportLink(page,'Reading practice');
+ const longExam=fixtureExam('reading',1);
+ const passageData=longExam.reading!.passages[0];
+ passageData.content.text=Array.from({length:28},(_,i)=>'Paragraph '+(i+1)+'. The library opens at nine and provides books for the local community. Visitors can study, read and use the available resources.').join('\n\n');
+ const group=passageData.questionGroups[0];
+ const first=group.questions[0];
+ group.questions=Array.from({length:18},(_,i)=>({...first,_id:'fluid-question-'+(i+1),numbers:[i+1],content:{...first.content,text:'Question '+(i+1)+': When does the library open?'}}));
+ await page.route('**/api/v1/exams/'+longExam._id,async route=>{
+  if(route.request().method()==='GET')await route.fulfill({json:{exam:longExam}});
+  else await route.fallback();
+ });
+ await enterGuest(page,url);
+ const main=page.locator('.workspace-main');
+ const passage=page.getByRole('article',{name:'Reading passage'});
+ const questions=page.getByRole('region',{name:'Reading questions'});
+ const toolbar=page.getByRole('group',{name:'Text highlighting'});
+ await expect(passage).toBeVisible();
+ const initial=(await main.boundingBox())!.width;
+ await page.setViewportSize({width:1920,height:1080});
+ await expect.poll(async()=>(await main.boundingBox())!.width).toBeGreaterThan(initial+300);
+ const geometry=await page.evaluate(()=>{
+  const sidebar=document.querySelector('.focus-sidebar')!.getBoundingClientRect();
+  const main=document.querySelector('.workspace-main')!.getBoundingClientRect();
+  const split=document.querySelector('.reading-split')!.getBoundingClientRect();
+  return {leftGap:main.left-sidebar.right,rightGap:document.documentElement.clientWidth-main.right,innerGap:main.right-split.right,overflow:document.documentElement.scrollWidth-innerWidth};
+ });
+ expect(Math.abs(geometry.leftGap)).toBeLessThanOrEqual(1);
+ expect(Math.abs(geometry.rightGap)).toBeLessThanOrEqual(1);
+ expect(geometry.innerGap).toBeLessThanOrEqual(32);
+ expect(geometry.overflow).toBeLessThanOrEqual(1);
+ await expect(passage).toHaveCSS('overflow-y','auto');
+ await expect(questions).toHaveCSS('overflow-y','auto');
+ expect(await passage.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+ expect(await questions.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+ await passage.evaluate(el=>el.scrollTop=250);
+ await expect.poll(()=>passage.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ expect(await questions.evaluate(el=>el.scrollTop)).toBe(0);
+ await page.getByRole('navigation',{name:'Question overview'}).getByRole('link',{name:'18',exact:true}).click();
+ await expect.poll(()=>questions.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ expect(await passage.evaluate(el=>el.scrollTop)).toBe(250);
+ await expect(toolbar).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Submit exam',exact:true})).toBeInViewport();
+ await page.screenshot({path:'test-results/reading-wide-workspace.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.getByRole('separator',{name:'Resize reading passage and questions'})).toBeHidden();
+ await expect(questions).not.toHaveCSS('overflow-y','auto');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.getByRole('textbox',{name:'Answer 18',exact:true}).fill('nine');
+ await expect(page.getByRole('textbox',{name:'Answer 18',exact:true})).toHaveValue('nine');
+});
+
 test('learner highlights support H R C D, survive reload and never intercept typing', async ({page})=>{
  const first=await startGuest(page,'Reading practice');
  const passage=page.getByRole('article',{name:'Reading passage'});
@@ -1062,8 +1116,22 @@ test('Christmas learner invitation, login, timed workspace and results use reada
  await expect(page.getByLabel('Time remaining',{exact:true})).toHaveCSS('color','rgb(185, 28, 28)');
  await page.getByRole('textbox',{name:'Answer 1',exact:true}).fill('nine');
  const divider=page.locator('.reading-divider');
- const dividerBox=await divider.boundingBox();
- expect(dividerBox!.height).toBeLessThan(500);
+ await expect(divider).toBeVisible();
+ // A fluid split fills the available workspace, not the height of the question
+ // content. Check the divider follows both panes and stays clear of the controls.
+ await expect.poll(()=>divider.evaluate(el=>{
+  const divider=el.getBoundingClientRect();
+  const passage=el.parentElement!.querySelector('.reading-passage')!.getBoundingClientRect();
+  const questions=el.parentElement!.querySelector('.workspace-questions')!.getBoundingClientRect();
+  const toolbar=document.querySelector('.highlight-toolbar')!.getBoundingClientRect();
+  const actions=document.querySelector('.workspace-actions')!.getBoundingClientRect();
+  return Math.max(Math.abs(divider.top-passage.top),Math.abs(divider.bottom-passage.bottom),
+   Math.abs(divider.top-questions.top),Math.abs(divider.bottom-questions.bottom),
+   Math.max(0,toolbar.bottom-divider.top),Math.max(0,divider.bottom-actions.top),
+   Math.max(0,actions.bottom-innerHeight));
+ })).toBeLessThanOrEqual(2);
+ await expect(page.getByRole('group',{name:'Text highlighting'})).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Submit exam',exact:true})).toBeInViewport();
  await page.screenshot({path:'test-results/christmas-learner-workspace.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
