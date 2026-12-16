@@ -2554,6 +2554,13 @@ tbody tr:hover {
   background: white;
   max-height: 340px;
 }
+.writing-prompt .question-image {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+}
 .essay-question {
   padding: 0;
   border: 0;

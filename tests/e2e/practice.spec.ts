@@ -25,6 +25,7 @@ function fixtureExam(skill: 'reading' | 'writing' | 'speaking' | 'listening', n:
   }
   if (exam.writing) {
     exam.writing.task1!.content.text = 'Describe the chart. Write at least 150 words.';
+    exam.writing.task1!.content.imageUrls = ['/images/writing-chart.svg'];
     exam.writing.task2!.content.text =
       'Should cities improve public transport? Write at least 250 words.';
   }
@@ -364,6 +365,29 @@ test('separate links keep two sessions for the same email and teacher can revoke
   await expect(rows.first()).toContainText('Revoked');
   await page.goto('/session/' + second);
   await expect(page).toHaveURL(/\/session-unavailable$/);
+});
+test('Writing task media renders once in the prompt, without clipping or duplicating the response editor', async ({ page }) => {
+  await startGuest(page, 'Writing practice');
+  const prompt = page.locator('.writing-prompt');
+  const images = page.locator('.workspace-questions img.question-image');
+  await expect(images).toHaveCount(1);
+  const image = prompt.getByRole('img', { name: 'Question illustration' });
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute('src', '/images/writing-chart.svg');
+  await expect(image).toHaveCSS('max-height', 'none');
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(page.getByRole('textbox', { name: 'Writing response for Task 1' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => {
+    const rect = img.getBoundingClientRect();
+    const parent = img.closest('.writing-prompt')!.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 &&
+      rect.left >= parent.left - 1 && rect.right <= parent.right + 1 &&
+      Math.abs(rect.height - rect.width * img.naturalHeight / img.naturalWidth) <= 2;
+  })).toBe(true);
+  await page.getByRole('button', { name: 'Next section' }).click();
+  await expect(images).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Writing response for Task 2' })).toBeVisible();
 });
 test('submission and private teacher grading remain per session until result publication', async ({
   page,
